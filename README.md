@@ -38,7 +38,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/home.png" alt="Rustify home screen" width="100%">
+  <img src="docs/screenshots/text-theme/home.jpg" alt="Rustify home screen with native Spicetify Text theme" width="100%">
 </p>
 
 Rustify is not affiliated with Spotify AB. Playback, login, catalog, caching, and audio processing are implemented in this project; the app does not require the official Spotify client to be installed.
@@ -48,14 +48,26 @@ Rustify is not affiliated with Spotify AB. Playback, login, catalog, caching, an
 <table>
   <tr>
     <td width="50%">
-      <img src="docs/screenshots/don-toliver.png" alt="Artist page — Don Toliver">
+      <img src="docs/screenshots/text-theme/playlist.jpg" alt="Playlist in Text theme">
       <br>
-      <sub><b>Artist pages</b> — top tracks, albums, singles, bio and verified badges</sub>
+      <sub><b>Playlists &amp; Mix</b>: compact tracklist, sorting, Mix tools, and dual-contrast progress bar</sub>
+    </td>
+    <td width="50%">
+      <img src="docs/screenshots/text-theme/artist-queue.jpg" alt="Artist page and Queue drawer in Text theme">
+      <br>
+      <sub><b>Artist &amp; Queue</b>: docked titled frames with keyboard-navigable queue</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%">
+      <img src="docs/screenshots/text-theme/lyrics.jpg" alt="Synced lyrics drawer in Text theme">
+      <br>
+      <sub><b>Synced lyrics</b>: active line highlighted with <code>&gt;&gt;</code> prefix</sub>
     </td>
     <td width="50%">
       <img src="docs/screenshots/equalizer.png" alt="Equalizer — 6-band Basic mode with Underwater effect">
       <br>
-      <sub><b>Equalizer &amp; effects</b> — 6/12 bands, presets, auto preamp, limiter, spectrum and effects</sub>
+      <sub><b>Equalizer &amp; effects</b>: 6/12 bands, presets, auto preamp, limiter, spectrum, and effects</sub>
     </td>
   </tr>
 </table>
