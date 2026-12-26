@@ -194,13 +194,13 @@ impl Desk {
         let wide_id = ui.make_id(("verse-width", big, card.is_some()));
         let laid_width = ui.ctx.try_get::<f32>(wide_id).filter(|w| (w - width).abs() < 1.).unwrap_or(width);
         ui.ctx.set(wide_id, laid_width);
-        // Left aligned on the color of the cover, and what is sung stays white.
+        let text_mode = css::text();
         let flat = big && css::spotify();
-        // Large and on the left, everything but the line that is sung faint.
         let music = big && css::apple();
-        // Black text needs a cover that is bright enough, and the big player is dark at the bottom.
         let dark = self.v.expanded || self.cover_color(Some((&song.art, song.color))).luma() < 0.36;
-        let size = if flat {
+        let size = if text_mode {
+            if big { 18. } else { 13.5 }
+        } else if flat {
             (laid_width * 0.034).clamp(24., 48.)
         } else if music {
             (laid_width * 0.062).clamp(26., 46.)
@@ -211,7 +211,7 @@ impl Desk {
         } else {
             20.
         } * [0.85, 1., 1.16][self.extra.lyric_size.min(2)];
-        let centered = big && !flat && !music;
+        let centered = big && !flat && !music && !text_mode;
         // How far down the line that is sung stands.
         let full = a.height() - if card.is_some() { 0. } else { 34. };
         let panel = css::apple() && !big;
@@ -360,7 +360,14 @@ impl Desk {
                         .chain(line.also.iter().map(|(j, words)| (*j, words, &small_style)));
                     let mut voice_y = r.top() + pad * 0.5;
                     for (j, vwords, vstyle) in voices {
-                        let text = &l.lines[j].words;
+                        let raw_text = &l.lines[j].words;
+                        let prefixed;
+                        let text = if text_mode && on && j == i {
+                            prefixed = format!(">> {raw_text}");
+                            prefixed.as_str()
+                        } else {
+                            raw_text.as_str()
+                        };
                         let stack = Stack::new(ui, text, reading(j), show, vstyle);
                         let Stack { main, base, ruby, latin, height } = stack;
                         let vr = rect(r.left(), voice_y, r.width(), height);
@@ -377,7 +384,9 @@ impl Desk {
                         }
                         let distance = ((vr.center().y - b.center().y) / b.height()).abs();
                         let shade = |sung: bool, h: f32| {
-                            if let Some(paper) = paper {
+                            if text_mode {
+                                css::text_muted().lerp(css::text_fg(), h)
+                            } else if let Some(paper) = paper {
                                 paper.fade(if sung { 0.4 } else if synced && active.is_some() { 0.9 } else { 1. }).lerp(WHITE, h * 0.5)
                             } else if !synced {
                                 WHITE
@@ -397,11 +406,11 @@ impl Desk {
                         let origin = vec2(origin.x, vr.center().y);
                         let left = |x: &TextLayout| origin.x - x.size.x * if centered { 0.5 } else if l.is_rtl { 1. } else { 0. };
                         let at = vec2(left(&main), vr.center().y - height * 0.5);
-                        let scale = 1. + if self.extra.reduce { 0. } else { lit * if flat { 0.07 } else if big { 0.12 } else { 0.065 } };
+                        let scale = 1. + if self.extra.reduce || text_mode { 0. } else { lit * if flat { 0.07 } else if big { 0.12 } else { 0.065 } };
                         let dim = shade(active.is_some_and(|x| n < x), h);
-                        let bright = dim.lerp(WHITE, if on { 1. } else { lit.max(if flat { 0. } else { h * 0.5 }) });
-                        // The last letters settle while the next line begins.
-                        if synced && mode != LyricMode::Line && (on || lit > 0.01) {
+                        let target_col = if text_mode { css::text_active_accent() } else { WHITE };
+                        let bright = dim.lerp(target_col, if on { 1. } else { lit.max(if flat { 0. } else { h * 0.5 }) });
+                        if !text_mode && synced && mode != LyricMode::Line && (on || lit > 0.01) {
                             let mut looks = looks(vwords, text, &main, now, l.is_rtl, mode == LyricMode::Word);
                             if !on {
                                 for l in &mut looks {

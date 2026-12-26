@@ -1064,48 +1064,56 @@ impl Desk {
         // Tempo and key take the place of how often a song was played.
         let tempo_w = if mix && w > 520. { 76. + (ui.ctx.measure(tr("Key"), 12.5, Weight::Medium).x + 16.).clamp(74., 110.) } else { 0. };
         let plays = !mix && w > 860. && ts.iter().take(30).any(|t| t.playcount.is_some());
+        let text_mode = css::text();
+        let show_art = list.art && !text_mode;
         let flat = css::spotify();
         if self.v.selecting && canonical_uri(list.uri) == self.v.selection_uri {
             self.track_selection_bar(ui, &list);
         }
         let choosing = self.v.selecting && canonical_uri(list.uri) == self.v.selection_uri;
         let liked_page = list.uri == LIKED || list.uri == LIKED_SONGS_URI || self.route.uri() == LIKED;
-        let added = w > 760. && (liked_page || flat && ts.iter().take(30).any(|t| !t.added_at.is_empty()));
+        let added = w > 760. && (liked_page || (flat || text_mode) && ts.iter().take(30).any(|t| !t.added_at.is_empty()));
         const DATE_W: f32 = 132.;
         let time_x = w - 92.;
         let cols_right = time_x - 40.;
         let date_x = if added { cols_right - DATE_W } else { cols_right };
         let plays_x = if plays { date_x - if flat && added { 28. } else { 8. } - 96. } else { date_x };
-        let text_x = if list.art { 46. + h } else { 46. };
+        let text_x = if text_mode { 44. } else if show_art { 46. + h } else { 46. };
         let free = plays_x - text_x - 8. - tempo_w;
         let title_w = (if album { free * 0.57 } else { free }).max(60.);
         let tempo_x = text_x + title_w + 18.;
         let album_x = tempo_x + tempo_w;
-        // Spotify leaves the popular songs of an artist without one.
-        let names = if flat { !list.uri.starts_with("spotify:artist:") } else { album || plays || added || mix };
+        let names = if flat || text_mode { !list.uri.starts_with("spotify:artist:") } else { album || plays || added || mix };
         if names {
-            let a = row(ui, if flat { 34. } else { 26. });
-            let size = if flat { 12.5 } else { 12. };
-            let a = sub(a, 0., 0., w, if flat { 32. } else { 26. });
-            if flat {
+            let a = row(ui, if text_mode { 24. } else if flat { 34. } else { 26. });
+            let size = if flat || text_mode { 12.5 } else { 12. };
+            let a = sub(a, 0., 0., w, if text_mode { 24. } else if flat { 32. } else { 26. });
+            if text_mode {
+                center(ui, sub(a, 0., 0., 39., 22.), "#", size, Weight::Medium, FAINT);
+                ui.painter().fill(sub(a, 0., 23., w, 1.), Corner::Radius(0.), css::text_border_inactive());
+            } else if flat {
                 center(ui, sub(a, 0., 0., 42., 26.), "#", size, Weight::Regular, MUTED);
                 ui.painter().fill(sub(a, 0., 31., w, 1.), 0., Color::white(0.1))
             }
-            text(ui, sub(a, if flat { 46. } else { text_x }, 0., 120., 26.), tr("Title"), size, Weight::Medium, MUTED);
+            let head_col = if text_mode { FAINT } else { MUTED };
+            let hh = if text_mode { 22. } else { 26. };
+            text(ui, sub(a, if flat { 46. } else { text_x }, 0., 120., hh), tr("Title"), size, Weight::Medium, head_col);
             if tempo_w > 0. {
-                text(ui, sub(a, tempo_x, 0., 60., 26.), tr("BPM"), size, Weight::Medium, MUTED);
-                text_snug(ui, sub(a, tempo_x + 76., 0., tempo_w - 84., 26.), tr("Key"), size, Weight::Medium, MUTED)
+                text(ui, sub(a, tempo_x, 0., 60., hh), tr("BPM"), size, Weight::Medium, head_col);
+                text_snug(ui, sub(a, tempo_x + 76., 0., tempo_w - 84., hh), tr("Key"), size, Weight::Medium, head_col)
             }
             if album {
-                text(ui, sub(a, album_x, 0., 120., 26.), tr("Album"), size, Weight::Medium, MUTED);
+                text(ui, sub(a, album_x, 0., 120., hh), tr("Album"), size, Weight::Medium, head_col);
             }
             if added {
-                text_snug(ui, sub(a, date_x, 0., DATE_W - 8., 26.), tr("Date added"), size, Weight::Medium, MUTED);
+                text_snug(ui, sub(a, date_x, 0., DATE_W - 8., hh), tr("Date added"), size, Weight::Medium, head_col);
             }
             if plays {
-                right(ui, sub(a, plays_x - 20., 0., 112., 26.), tr("Plays"), size, Weight::Medium, MUTED);
+                right(ui, sub(a, plays_x - 20., 0., 112., hh), tr("Plays"), size, Weight::Medium, head_col);
             }
-            if flat {
+            if text_mode {
+                ui.painter().icon(vec2(a.left() + time_x + 42., a.top() + 11.), 14., Icon::Clock, faint_color())
+            } else if flat {
                 ui.painter().icon(vec2(a.left() + time_x + 42., a.top() + 13.), 17., Icon::Clock, muted_color())
             } else {
                 right(ui, sub(a, time_x - 24., 0., 74., 26.), tr("Time"), size, Weight::Medium, MUTED)
@@ -1147,43 +1155,68 @@ impl Desk {
             let on = self.current(&t.uri);
             let pickable = offline::can_download(t);
             let picked = choosing && pickable && self.v.selected_tracks.contains(&t.uri);
-            if flat {
+            if text_mode {
+                let active_f = if on || picked { 1. } else { 0. };
+                if light.max(active_f) > 0.01 {
+                    ui.painter().fill(b, Corner::Radius(0.), css::text_highlight().fade(light.max(active_f)));
+                }
+                if on {
+                    ui.painter().fill(
+                        rect(b.left(), b.top() + 3., 2., (b.height() - 6.).max(4.)),
+                        Corner::Radius(0.),
+                        css::text_active_accent(),
+                    );
+                }
+            } else if flat {
                 let base = Color::white(0.1 * light);
                 ui.painter().fill(b, 4., base.lerp(accent_color().fade(0.2), if picked { 1. } else { 0. }));
             } else {
                 let base = Color::white(0.075 * light).lerp(accent_color().fade(0.13), if on { 1. } else { 0. });
                 ui.painter().fill(b, h * 0.24, base.lerp(accent_color().fade(0.16), if picked { 1. } else { 0. }));
             }
-            let index = mid(0., 42.);
+            let index = mid(0., if text_mode { 39. } else { 42. });
             if choosing && pickable {
                 let c = index.center();
                 if picked {
                     ui.painter().icon(c, 19., Icon::CheckCircle, accent_color());
                 } else {
                     let ring = Rect::from_center_size(c, Vec2::splat(18.));
-                    ui.painter().stroke(ring, Corner::Capsule, 1.6, WHITE.fade(0.4 + 0.35 * hover));
+                    ui.painter().stroke(ring, if text_mode { Corner::Radius(0.) } else { Corner::Capsule }, 1.6, WHITE.fade(0.4 + 0.35 * hover));
                 }
+            } else if text_mode && (hover > 0.01 || on) {
+                let glyph = if self.audio.is_on() && self.is_here(list.uri, t, i) { Icon::Pause } else { Icon::Play };
+                ui.painter().icon(index.center(), 14., glyph, css::text_active_accent().fade(if on { 1. } else { hover }));
             } else if hover > 0.01 {
                 let glyph = if self.audio.is_on() && self.is_here(list.uri, t, i) { Icon::Pause } else { Icon::Play };
                 ui.painter().icon(index.center(), 15., glyph, WHITE.fade(hover));
             }
-            if on && hover < 0.99 && !(choosing && pickable) {
+            if !text_mode && on && hover < 0.99 && !(choosing && pickable) {
                 let old = ui.opacity;
                 ui.opacity *= 1. - hover;
                 bars(ui, index.center(), 15., self.audio.is_on());
                 ui.opacity = old;
-            } else if hover < 0.99 && !(choosing && pickable) {
-                center(ui, index, &(i + 1).to_string(), if flat { 14.5 } else { 13. }, Weight::Regular, muted_color().fade(1. - hover));
+            } else if hover < 0.99 && !(choosing && pickable) && !(text_mode && on) {
+                center(ui, index, &(i + 1).to_string(), if text_mode { 12.5 } else if flat { 14.5 } else { 13. }, Weight::Regular, muted_color().fade(1. - hover));
             }
-            if list.art {
+            if show_art {
                 let z = if flat { 40. } else { h - 10. };
                 self.cover(ui, sub(b, if flat { 46. } else { 42. }, (b.height() - z) * 0.5, z, z), &t.art, false, Icon::Music);
             }
             let artists = !t.artist_names.is_empty();
             let y = b.height() * 0.5;
-            let title = sub(b, text_x, if artists { y - 20. } else { y - 11. }, title_w, 22.);
-            let (size, weight) = if flat { (14.5, Weight::Regular) } else { (14.5, Weight::Semibold) };
-            text(ui, title, name, size, weight, if on { accent_color() } else { WHITE });
+            let title = if text_mode {
+                sub(b, text_x, if artists { 2. } else { y - 10. }, title_w, 19.)
+            } else {
+                sub(b, text_x, if artists { y - 20. } else { y - 11. }, title_w, 22.)
+            };
+            let (size, weight) = if text_mode {
+                (14., if on { Weight::Bold } else { Weight::Semibold })
+            } else if flat {
+                (14.5, Weight::Regular)
+            } else {
+                (14.5, Weight::Semibold)
+            };
+            text(ui, title, name, size, weight, if on { if text_mode { ACCENT } else { accent_color() } } else { WHITE });
             let (mut on_artist, mut on_album) = (false, false);
             if artists {
                 let mut artists_x = text_x;
@@ -1199,10 +1232,10 @@ impl Desk {
                     artists_x += 20.;
                 }
                 if t.explicit {
-                    artists_x += explicit_badge(ui, sub(b, artists_x, y, 17., 18.));
+                    artists_x += explicit_badge(ui, sub(b, artists_x, if text_mode { 21. } else { y }, 17., 18.));
                 }
                 let artists_w = (title_w - (artists_x - text_x)).max(10.);
-                on_artist = self.artist_line(ui, id.with("by"), sub(b, artists_x, y, artists_w, 18.), t, 12.2);
+                on_artist = self.artist_line(ui, id.with("by"), sub(b, artists_x, if text_mode { 21. } else { y }, artists_w, 18.), t, if text_mode { 13. } else { 12.2 });
             }
             if let Some(tempo) = self.tempo(&t.uri).filter(|_| tempo_w > 0.).cloned() {
                 text(ui, mid(tempo_x, 60.), &format!("{:.0}", tempo.bpm), 12.5, Weight::Regular, MUTED);
@@ -2414,6 +2447,15 @@ pub fn choice_width(ui: &mut Ui, words: &[&str]) -> f32 {
 /// A settings line with a control of `size` points at its end.
 pub fn setting_row(ui: &mut Ui, label: &str, size: f32) -> Rect {
     let w = ui.available_width();
+    if css::text() {
+        let l = ui.layout_text(label, &TextStyle::new(13.5).weight(Weight::Medium).wrap(w - size - 24.));
+        let a = row(ui, (l.size.y + 18.).max(40.).round());
+        let mut p = ui.painter();
+        p.fill(rect(a.left(), a.bottom() - 1., a.width(), 1.), Corner::Radius(0.), css::text_border_inactive().fade(0.35));
+        p.text(vec2(a.left() + 4., (a.center().y - l.size.y * 0.5).round()), &l, text_color());
+        drop(p);
+        return sub(a, w - size - 4., (a.height() * 0.5 - 15.).round(), size, 30.);
+    }
     let l = ui.layout_text(label, &TextStyle::new(15.).weight(Weight::Medium).wrap(w - size - 35.));
     let a = row(ui, (l.size.y + 24.).max(48.).round());
     let mut p = ui.painter();
@@ -2465,8 +2507,9 @@ pub fn color_row(ui: &mut Ui, key: &'static str, label: &str, value: &mut Option
     let pick = rect(control.left() + words, control.top() + 2., 46., 30.);
     let r = ui.in_rect(("color-pick", key), pick, |ui| ui.add(ColorPicker::new(&mut swatch)));
     ui.ctx.access_label(r.id, label);
-    if css::spotify() {
-        // Flat, a color like that of the line could not be seen.
+    if css::text() {
+        ui.painter().stroke(r.rect, Corner::Radius(0.), 1., css::text_border_inactive())
+    } else if css::spotify() {
         ui.painter().stroke(r.rect, Corner::Capsule, 1., text_color().fade(0.2))
     }
     let changed = r.changed();

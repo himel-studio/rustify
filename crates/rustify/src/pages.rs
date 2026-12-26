@@ -173,8 +173,17 @@ fn fallback(c: &Card) -> Icon {
     if is_liked(&c.uri) { Icon::Heart } else { Icon::Music }
 }
 /// How a card rises below the pointer in Liquid Glass. The other themes only light it up or darken it.
+const RUSTIFY_BANNER: [&str; 6] = [
+    r"    ____             __  _ ____     ",
+    r"   / __ \__  _______/ /_(_) __/_  __",
+    r"  / /_/ / / / / ___/ __/ / /_/ / / /",
+    r" / _, _/ /_/ (__  ) /_/ / __/ /_/ / ",
+    r"/_/ |_|\__,_/____/\__/_/_/  \__, /  ",
+    r"                           /____/   ",
+];
+
 fn raised(ui: &Ui, h: f32) -> Vec2 {
-    let still = css::spotify() || css::apple() || ui.ctx.theme.reduce_motion;
+    let still = css::spotify() || css::apple() || css::text() || ui.ctx.theme.reduce_motion;
     vec2(0., if still { 0. } else { -4. * h })
 }
 
@@ -316,6 +325,20 @@ impl Desk {
         }
     }
     fn search_filters(&self, ui: &mut Ui) -> usize {
+        if css::text() {
+            let labels: Vec<_> = SEARCH_FILTERS.iter().map(|l| tr(l)).collect();
+            let widths: Vec<f32> = labels.iter().map(|l| ui.ctx.measure(l, 12.5, Weight::Medium).x + 20.).collect();
+            let at = flow(&widths, 6., ui.available_width());
+            let a = row(ui, 26. * (1 + at.last().map_or(0, |p| p.1)) as f32);
+            let mut picked = self.v.search_filter;
+            for (n, label) in labels.into_iter().enumerate() {
+                let b = sub(a, at[n].0, at[n].1 as f32 * 26. + 1., widths[n], 24.);
+                if pill(ui, ("text-search-filter", n), b, label, None, picked == n) {
+                    picked = n;
+                }
+            }
+            return picked;
+        }
         let labels: Vec<_> = SEARCH_FILTERS.iter().map(|l| tr(l)).collect();
         let widths: Vec<f32> = labels.iter().map(|l| ui.ctx.measure(l, 13.5, Weight::Semibold).x + 26.).collect();
         let at = flow(&widths, 8., ui.available_width());
@@ -449,7 +472,7 @@ impl Desk {
             }
             let outer = ui.clip;
             scroll.show(ui, |ui| {
-                ui.spacing = 10.;
+                ui.spacing = if css::text() { 8. } else { 10. };
                 if css::apple() {
                     // The scroll area ends a little before the edges that the shelves reach.
                     (ui.clip.min.x, ui.clip.max.x) = (outer.left(), outer.right())
@@ -781,6 +804,43 @@ impl Desk {
     }
     /// Cover, name, facts and actions within the height of the cover.
     fn head(&mut self, ui: &mut Ui, h: &Head, order: Option<&[usize]>) {
+        if css::text() {
+            let avail = ui.available_width();
+            let z = (avail * 0.16).clamp(112., 140.);
+            let a = row(ui, z + 10.);
+            self.hero_cover(ui, sub(a, 0., 5., z, z), h.art, false, if h.liked { Icon::Heart } else { Icon::Music });
+            let tx = z + 20.;
+            let tw = (a.width() - tx).max(120.);
+            let mut fs = (tw / 15.).clamp(20., 32.);
+            while fs > 18. && ui.ctx.measure(h.title, fs, Weight::Bold).x > tw - if h.verified { 28. } else { 0. } {
+                fs -= 1.;
+            }
+            let title_h = (fs * 1.25).ceil();
+            let ty = ((a.height() - (title_h + 24.)) * 0.5).max(4.);
+            let title_rect = sub(a, tx, ty, tw - if h.verified { 28. } else { 0. }, title_h);
+            mark_heading(ui, title_rect, h.title);
+            draw_text(ui, title_rect, h.title, fs, Weight::Bold, css::text_banner(), false);
+            if h.verified {
+                let full = ui.ctx.measure(h.title, fs, Weight::Bold).x.min(title_rect.width());
+                verified_badge(ui, vec2(title_rect.left() + full + 14., title_rect.center().y), fs * 0.65);
+            }
+            let meta_y = ty + title_h + 6.;
+            if !h.artists.is_empty() {
+                let t = Track { artists: h.artists.to_vec(), ..Default::default() };
+                self.artist_line(ui, ui.make_id("by"), sub(a, tx, meta_y, tw, 18.), &t, 13.);
+            } else {
+                let mut parts: Vec<String> = Vec::new();
+                if !h.owner.is_empty() {
+                    parts.push(h.owner.to_string());
+                }
+                parts.extend(h.facts.iter().cloned());
+                draw_text(ui, sub(a, tx, meta_y, tw, 18.), &parts.join(", "), 13., Weight::Regular, css::text_muted(), false);
+            }
+            let act_row = row(ui, 42.);
+            let end = self.actions(ui, sub(act_row, 0., 3., act_row.width(), 36.), h, order);
+            self.v.head_actions = Rect { min: act_row.min + vec2(end + 8., 0.), max: act_row.max };
+            return;
+        }
         if css::spotify() {
             return self.spotify_head(ui, h, order);
         }
@@ -1194,6 +1254,49 @@ impl Desk {
         }
         let labels: Vec<_> = chips.iter().map(|c| c.1.as_str()).collect();
         let active = chips.iter().position(|c| c.0 == id).unwrap_or(0);
+        if css::text() {
+            let avail = ui.available_width();
+            let sample_w = ui.ctx.measure(RUSTIFY_BANNER[1], 14., Weight::Regular).x.max(1.);
+            let size = (14. * ((avail - 12.).max(120.) / sample_w)).clamp(7.5, 14.);
+            let line_h = (size * 1.18).ceil();
+            let banner_h = line_h * RUSTIFY_BANNER.len() as f32 + 16.;
+            let area = row(ui, banner_h);
+            let style = TextStyle::new(size).weight(Weight::Regular);
+            let col = css::text_banner();
+            for (idx, line) in RUSTIFY_BANNER.iter().enumerate() {
+                let layout = ui.layout_text(line, &style);
+                ui.painter().text(
+                    vec2(area.left().round(), (area.top() + 8. + idx as f32 * line_h).round()),
+                    &layout,
+                    col,
+                );
+            }
+            let chip_row = row(ui, 28.);
+            let mut x = 0.;
+            let mut picked = None;
+            for (n, label) in labels.iter().enumerate() {
+                let cw = ui.ctx.measure(label, 12.5, Weight::Medium).x + 20.;
+                if x > 0. && x + cw > chip_row.width() {
+                    break;
+                }
+                if pill(ui, ("text-home-chip", n), sub(chip_row, x, 2., cw, 24.), label, None, active == n) {
+                    picked = Some(n);
+                }
+                x += cw + 6.;
+            }
+            ui.space(10.);
+            self.home_cards(ui, route, h);
+            if let Some(n) = picked {
+                if let Some(h) = h {
+                    self.v.home_prev = Some(h.clone());
+                    self.v.home_dir = if n >= active { 1. } else { -1. };
+                    self.v.home_at = ui.ctx.time;
+                }
+                self.v.next_transition = Some(Transition::None);
+                self.go(Route::Home(chips[n].0.clone()));
+            }
+            return;
+        }
         let picked = self.choices(ui, "facets", &labels, active);
         ui.space(16.);
         self.home_cards(ui, route, h);
@@ -1253,6 +1356,13 @@ impl Desk {
         }
     }
     fn home_body(&mut self, ui: &mut Ui, h: &HomeData) {
+        if css::text() {
+            for s in &h.sections {
+                let title = if s.title.is_empty() { tr("Listen now") } else { s.title.as_str() };
+                self.home_strip(ui, title, &s.cards, Route::whole(s).map(|r| (r, s.total)));
+            }
+            return;
+        }
         let Some(first) = h.sections.first() else {
             return;
         };
@@ -1738,6 +1848,26 @@ impl Desk {
         self.go(Route::link(uri).unwrap_or_else(|| Route::Search(name.into())))
     }
     fn genre_tiles(&mut self, ui: &mut Ui, cards: &[BrowseCard]) {
+        if css::text() {
+            let cols = (ui.available_width() / 236.).floor().max(2.) as usize;
+            for (i, b) in cells(ui, cards.len(), cols, vec2(10., 10.), 76.) {
+                let c = &cards[i];
+                let title = i18n::label(&c.title);
+                let (r, h) = hit(ui, (&c.uri, &c.title), b, title);
+                let col = Color::hex(c.color);
+                let mut p = ui.painter();
+                p.fill(b, Corner::Radius(0.), css::text_bg().lerp(css::text_highlight(), h));
+                p.stroke(b, Corner::Radius(0.), 1., css::text_border_inactive().lerp(css::text_border_active(), h));
+                p.fill(rect(b.left(), b.top(), 3., b.height()), Corner::Radius(0.), col);
+                drop(p);
+                self.cover(ui, sub(b, b.width() - 66., 10., 56., 56.), &c.art, false, Icon::Music);
+                text(ui, sub(b, 14., 0., (b.width() - 88.).max(20.), b.height()), title, 14., Weight::Bold, WHITE);
+                if r.clicked() {
+                    self.open_genre(&c.uri, &c.title);
+                }
+            }
+            return;
+        }
         if css::apple() {
             return self.genre_tiles_apple(ui, cards);
         }
@@ -2106,8 +2236,25 @@ impl Desk {
     /// Cover, title and subtitle. `b` is as wide as the cover and 46 taller.
     pub fn tile(&mut self, ui: &mut Ui, key: impl Hash, b: Rect, c: &Card, menu: Menu) {
         let w = b.width();
-        let art = sub(b, 0., 0., w, w);
+        let art = if css::text() {
+            let cw = (w - 8.).max(24.);
+            sub(b, 4., 4., cw, cw)
+        } else {
+            sub(b, 0., 0., w, w)
+        };
         self.card(ui, key, b, c, menu, (art, c.round), |d, ui, r, h| {
+            if css::text() {
+                if h > 0.01 {
+                    ui.painter().fill(b, Corner::Radius(0.), css::text_highlight().fade(h));
+                }
+                let cw = art.width();
+                d.cover(ui, art, &c.art, false, fallback(c));
+                let on = d.audio.is_context_active(&c.uri);
+                text(ui, sub(b, 4., cw + 10., cw, 21.), item_title(&c.uri, &c.title), 14., Weight::Bold, if on { ACCENT } else { WHITE });
+                text(ui, sub(b, 4., cw + 30., cw, 20.), &i18n::subtitle(&strip_html(&c.subtitle)), 13.5, Weight::Regular, MUTED);
+                let shown = h.max(d.plays(c));
+                return d.card_play(ui, r.id, sub(b, cw - 30., cw - 30., 30., 30.), c, shown);
+            }
             let (down, flat) = (press(ui, r), css::spotify());
             if css::apple() {
                 d.cover(ui, art, &c.art, c.round, fallback(c));
@@ -2149,7 +2296,13 @@ impl Desk {
         let art = if flat { sub(b, 0., 0., b.height(), b.height()) } else { sub(b, 4., 4., ENTRY - 8., ENTRY - 8.) };
         self.card(ui, ("entry", n, &c.uri), b, c, self.card_target(c), (art, false), |d, ui, r, h| {
             let (b, art) = (b.translate(raised(ui, h)), art.translate(raised(ui, h)));
-            ui.painter().fill(b, if flat { 4. } else { 10. }, Color::white(if flat { 0.1 + 0.1 * h } else { 0.07 + 0.06 * h }));
+            if css::text() {
+                let mut p = ui.painter();
+                p.fill(b, Corner::Radius(0.), css::text_bg().lerp(css::text_highlight(), h));
+                p.stroke(b, Corner::Radius(0.), 1., css::text_border_inactive().lerp(css::text_border_active(), h * 0.7));
+            } else {
+                ui.painter().fill(b, if flat { 4. } else { 10. }, Color::white(if flat { 0.1 + 0.1 * h } else { 0.07 + 0.06 * h }));
+            }
             // Square for artists too, so a grid of these keeps one left edge.
             d.cover(ui, art, &c.art, false, fallback(c));
             let w = b.width() - 82. - 44. * h.max(on as u8 as f32);

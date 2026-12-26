@@ -468,6 +468,12 @@ const MENU_INDENT: f32 = 42.;
 const PLAIN_INDENT: f32 = 14.;
 /// The row under the pointer.
 fn row_back(ui: &mut Ui, a: Rect, h: f32) {
+    if css::text() {
+        if h > 0.01 {
+            ui.painter().fill(a, Corner::Radius(0.), css::text_highlight().fade(h));
+        }
+        return;
+    }
     let mut p = ui.painter();
     p.fill(a, 12., Color::white(0.105 * h));
     p.stroke(a, 12., 1., Color::white(0.075 * h));
@@ -1852,10 +1858,15 @@ impl Desk {
                             for (n, entry) in entries.into_iter().enumerate() {
                                 if n > 0 && entry.divider {
                                     let sp = row(ui, DIVIDER_H);
+                                    let div_col = if css::text() {
+                                        css::text_border_inactive().fade(0.45)
+                                    } else {
+                                        Color::white(0.09)
+                                    };
                                     ui.painter().fill(
                                         rect(sp.left() + 10., sp.center().y, sp.width() - 20., 1.),
                                         0.,
-                                        Color::white(0.09),
+                                        div_col,
                                     );
                                 }
                                 let b = row(ui, ROW_H);
@@ -1864,20 +1875,22 @@ impl Desk {
                                     continue;
                                 }
                                 let (r, hv) = hit_line(ui, ("menu-item", n), b, &entry.label);
-                                // On a Mac the entry stays lit while its own menu is open.
                                 let held = css::apple()
                                     && submenu.as_ref().zip(entry.submenu.as_ref()).is_some_and(|(sub, kind)| Self::same_submenu(sub, kind));
                                 let hv = if held { 1. } else if inside || ui.ctx.shows_focus(r.id) { hv } else { 0. };
-                                let down = press(ui, &r);
+                                let down = if css::text() { 0. } else { press(ui, &r) };
                                 let item = b.shrink(down * 1.5);
                                 let danger = entry.danger;
-                                let icon_color = if danger || entry.icon == Some(Icon::Heart) {
+                                let danger_col = if css::text() { css::text_danger() } else { pink() };
+                                let icon_color = if danger {
+                                    danger_col
+                                } else if entry.icon == Some(Icon::Heart) {
                                     pink()
                                 } else {
                                     MUTED.lerp(WHITE, hv)
                                 };
                                 let text_color = if danger {
-                                    pink()
+                                    danger_col
                                 } else {
                                     WHITE.lerp(MUTED, 0.08 * (1. - hv))
                                 };
@@ -1958,12 +1971,17 @@ impl Desk {
             };
         if dialog {
             let offset = 1. - presence;
-            Panel::new(id, area.scale_from_center(1. - 0.08 * offset, 1. - 0.12 * offset))
-                .presence(presence)
-                .order(Order::Popup)
-                .padding(pad)
-                .corner(24.)
-                .show(ctx, content)
+            let modal_rect = area.scale_from_center(1. - 0.08 * offset, 1. - 0.12 * offset);
+            if css::text() {
+                text_frame(ctx, id, modal_rect, tr("Modal"), Order::Popup, pad, true, presence, content);
+            } else {
+                Panel::new(id, modal_rect)
+                    .presence(presence)
+                    .order(Order::Popup)
+                    .padding(pad)
+                    .corner(24.)
+                    .show(ctx, content);
+            }
         } else if (Bubble { id, from, full: area, open: !closing, pad }).show(ctx, content).is_none() {
             self.v.menu_exit = None;
             ctx.request_repaint();
@@ -2643,6 +2661,28 @@ fn sign_out_dialog(
         .fill(screen, 0., Color::black(0.42 * t));
     let offset = 1. - presence;
     let panel = area.scale_from_center(1. - 0.08 * offset, 1. - 0.12 * offset);
+    if css::text() {
+        return text_frame(ctx, "sign-out", panel, tr("Modal"), Order::Popup, 24., true, presence, |ui| {
+            if closing || dismiss {
+                freeze_menu(ui);
+            }
+            let a = ui.available();
+            center_snug(ui, sub(a, 0., 0., a.width(), 32.), tr("Sign out of Rustify?"), 20., Weight::Bold, WHITE);
+            ui.painter().text(vec2((a.center().x - note.size.x * 0.5).round(), a.top() + 40.), &note, muted_color());
+            let w = (a.width() - 12.) * 0.5;
+            let cancel = rect(a.left(), a.bottom() - 40., w, 40.);
+            let confirm = cancel.translate(vec2(w + 12., 0.));
+            let cancelled = pill(ui, "sign-out-cancel", cancel, tr("Cancel"), None, false);
+            let sure = button(ui, "sign-out", confirm, tr("Sign out"), None, 14., Tone::Danger, true);
+            if dismiss || cancelled {
+                Some(false)
+            } else if sure {
+                Some(true)
+            } else {
+                None
+            }
+        });
+    }
     Panel::new("sign-out", panel)
         .order(Order::Popup)
         .presence(presence)
