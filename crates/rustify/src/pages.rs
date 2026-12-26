@@ -2707,9 +2707,10 @@ impl Desk {
         }
         let on = self.saved(&t.uri);
         let (r, h) = hit(ui, key, a, if on { tr("Remove from Liked Songs") } else { tr("Add to Liked Songs") });
-        let c = if on { PINK.fade(0.86 + 0.14 * h) } else { muted_color().lerp(WHITE, h).fade(shown.max(h)) };
-        let d = press(ui, &r);
-        ui.painter().icon(a.center(), 17. + h * 1.5 - d * 3., Icon::Heart, c);
+        let c = if on { pink().fade(0.86 + 0.14 * h) } else { muted_color().lerp(WHITE, h).fade(shown.max(h)) };
+        let d = if css::text() { 0. } else { press(ui, &r) };
+        let z = if css::text() { 15. } else { 17. + h * 1.5 - d * 3. };
+        ui.painter().icon(a.center(), z, Icon::Heart, c);
         if r.clicked() {
             self.like(ui.ctx, t)
         }

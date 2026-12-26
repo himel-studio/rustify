@@ -40,21 +40,24 @@ impl Desk {
         let side = rect(pad, top, sw, side_h);
         let left = side.right() + pad;
 
-        let place = self.mix_place(s, side.right(), (top, bar.top() - pad), mix_t, mix_full);
-        let main_right = if mix_editor && !alone {
-            (place.docked.left() - pad).max(left + 200.)
-        } else {
-            w - pad
-        };
-        let main_frame = rect(left, top, (main_right - left).max(200.), (bar.top() - pad - top).max(120.));
-
         let pw = (w * 0.28).clamp(314., 460.);
+        let dock_drawer = pane_t > 0.001 && (w - left - pw - pad * 2.) >= 360.;
         let drawer_rect = if pane_t > 0.001 {
             let x = lerp(w + pad, w - pad - pw, pane_t);
             rect(x, top, pw, (bar.top() - pad - top).max(120.))
         } else {
             Rect::default()
         };
+
+        let place = self.mix_place(s, side.right(), (top, bar.top() - pad), mix_t, mix_full);
+        let main_right = if mix_editor && !alone {
+            (place.docked.left() - pad).max(left + 200.)
+        } else if dock_drawer {
+            (drawer_rect.left() - pad).max(left + 200.)
+        } else {
+            w - pad
+        };
+        let main_frame = rect(left, top, (main_right - left).max(200.), (bar.top() - pad - top).max(120.));
 
         self.v.floating = [
             bar,
@@ -281,6 +284,7 @@ impl Desk {
             return;
         }
         ui.in_rect("text-lib-list", list_rect, |ui| {
+            ui.clip = ui.clip.intersect(list_rect);
             ui.spacing = 1.;
             ScrollArea::new().id("text-lib").show_rows(ui, 32., items.len(), |ui, range| {
                 for idx in range {
