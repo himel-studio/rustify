@@ -969,5 +969,10 @@
  "Theme settings, zoom and performance": "Mga setting ng theme, zoom at performance",
  "Theme settings": "Mga setting ng theme",
  "Reset theme settings": "I-reset ang mga setting ng theme",
- "Color from the cover": "Kulay mula sa cover"
+ "Color from the cover": "Kulay mula sa cover",
+ "Pages": "Mga Pahina",
+ "Main": "Pangunahin",
+ "Sidebar": "Sidebar",
+ "Modal": "Window",
+ "Flat monospace layout with titled 1px frames.": "Patag na monospace na layout na may 1px na kuwadrong may pamagat."
 }

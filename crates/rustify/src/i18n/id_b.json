@@ -974,5 +974,10 @@
  "Theme settings, zoom and performance": "Pengaturan tema, zoom, dan performa",
  "Theme settings": "Pengaturan tema",
  "Reset theme settings": "Atur ulang pengaturan tema",
- "Color from the cover": "Warna dari sampul"
+ "Color from the cover": "Warna dari sampul",
+ "Pages": "Halaman",
+ "Main": "Utama",
+ "Sidebar": "Bilah samping",
+ "Modal": "Jendela",
+ "Flat monospace layout with titled 1px frames.": "Tata letak datar monospace dengan bingkai 1px berjudul."
 }

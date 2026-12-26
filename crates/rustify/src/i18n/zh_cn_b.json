@@ -969,5 +969,10 @@
  "Theme settings, zoom and performance": "主题设置、缩放和性能",
  "Theme settings": "主题设置",
  "Reset theme settings": "重置主题设置",
- "Color from the cover": "封面颜色"
+ "Color from the cover": "封面颜色",
+ "Pages": "页面",
+ "Main": "主界面",
+ "Sidebar": "侧边栏",
+ "Modal": "窗口",
+ "Flat monospace layout with titled 1px frames.": "带有标题 1px 边框的扁平等宽布局。"
 }

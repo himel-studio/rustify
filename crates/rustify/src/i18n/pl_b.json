@@ -967,5 +967,10 @@
  "Theme settings, zoom and performance": "Ustawienia motywu, skala i wydajność",
  "Theme settings": "Ustawienia motywu",
  "Reset theme settings": "Resetuj ustawienia motywu",
- "Color from the cover": "Kolor z okładki"
+ "Color from the cover": "Kolor z okładki",
+ "Pages": "Strony",
+ "Main": "Główna",
+ "Sidebar": "Panel",
+ "Modal": "Okno",
+ "Flat monospace layout with titled 1px frames.": "Płaski układ o stałej szerokości z podpisanymi ramkami 1 px."
 }

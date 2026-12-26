@@ -969,5 +969,10 @@
  "Theme settings, zoom and performance": "Nastavení motivu, zvětšení a výkon",
  "Theme settings": "Nastavení motivu",
  "Reset theme settings": "Resetovat nastavení motivu",
- "Color from the cover": "Barva z obalu"
+ "Color from the cover": "Barva z obalu",
+ "Pages": "Stránky",
+ "Main": "Hlavní",
+ "Sidebar": "Postranní panel",
+ "Modal": "Okno",
+ "Flat monospace layout with titled 1px frames.": "Ploché neproporcionální rozvržení s rámečky 1 px a nadpisy."
 }

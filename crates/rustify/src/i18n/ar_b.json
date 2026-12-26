@@ -969,5 +969,10 @@
  "Theme settings, zoom and performance": "إعدادات السمة والتكبير والأداء",
  "Theme settings": "إعدادات السمة",
  "Reset theme settings": "إعادة ضبط إعدادات السمة",
- "Color from the cover": "اللون من الغلاف"
+ "Color from the cover": "اللون من الغلاف",
+ "Pages": "الصفحات",
+ "Main": "الرئيسية",
+ "Sidebar": "الشريط الجانبي",
+ "Modal": "نافذة",
+ "Flat monospace layout with titled 1px frames.": "تخطيط مسطح بخط أحادي العرض وإطارات 1 بكسل مع عناوين."
 }

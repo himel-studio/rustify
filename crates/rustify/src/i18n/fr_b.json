@@ -966,5 +966,10 @@
  "Theme settings, zoom and performance": "Réglages du thème, zoom et performances",
  "Theme settings": "Réglages du thème",
  "Reset theme settings": "Réinitialiser les réglages du thème",
- "Color from the cover": "Couleur de la pochette"
+ "Color from the cover": "Couleur de la pochette",
+ "Pages": "Pages",
+ "Main": "Principal",
+ "Sidebar": "Panneau latéral",
+ "Modal": "Fenêtre",
+ "Flat monospace layout with titled 1px frames.": "Mise en page plate à chasse fixe avec cadres titrés de 1 px."
 }

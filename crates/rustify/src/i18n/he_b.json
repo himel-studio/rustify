@@ -969,5 +969,10 @@
  "Theme settings, zoom and performance": "הגדרות ערכת הנושא, זום וביצועים",
  "Theme settings": "הגדרות ערכת הנושא",
  "Reset theme settings": "איפוס הגדרות ערכת הנושא",
- "Color from the cover": "צבע מהעטיפה"
+ "Color from the cover": "צבע מהעטיפה",
+ "Pages": "עמודים",
+ "Main": "ראשי",
+ "Sidebar": "סרגל צד",
+ "Modal": "חלון",
+ "Flat monospace layout with titled 1px frames.": "פריסה שטוחה ברוחב קבוע עם מסגרות 1 פיקסל בעלות כותרת."
 }

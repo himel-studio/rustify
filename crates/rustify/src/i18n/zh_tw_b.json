@@ -969,5 +969,10 @@
  "Theme settings, zoom and performance": "主題設定、縮放和效能",
  "Theme settings": "主題設定",
  "Reset theme settings": "重設主題設定",
- "Color from the cover": "封面顏色"
+ "Color from the cover": "封面顏色",
+ "Pages": "頁面",
+ "Main": "主畫面",
+ "Sidebar": "側邊欄",
+ "Modal": "視窗",
+ "Flat monospace layout with titled 1px frames.": "帶有標題 1px 邊框的扁平等寬版面。"
 }

@@ -967,5 +967,10 @@
  "Theme settings, zoom and performance": "Theme-Einstellungen, Zoom und Leistung",
  "Theme settings": "Theme-Einstellungen",
  "Reset theme settings": "Theme-Einstellungen zurücksetzen",
- "Color from the cover": "Farbe aus dem Cover"
+ "Color from the cover": "Farbe aus dem Cover",
+ "Pages": "Seiten",
+ "Main": "Hauptbereich",
+ "Sidebar": "Seitenleiste",
+ "Modal": "Fenster",
+ "Flat monospace layout with titled 1px frames.": "Flaches Monospace-Layout mit betitelten 1-px-Rahmen."
 }

@@ -969,5 +969,10 @@
  "Theme settings, zoom and performance": "Postavke teme, zumiranje i performanse",
  "Theme settings": "Postavke teme",
  "Reset theme settings": "Vrati zadane postavke teme",
- "Color from the cover": "Boja s omota"
+ "Color from the cover": "Boja s omota",
+ "Pages": "Stranice",
+ "Main": "Glavno",
+ "Sidebar": "Bočna traka",
+ "Modal": "Prozor",
+ "Flat monospace layout with titled 1px frames.": "Ravni monospace raspored s naslovljenim okvirima od 1 px."
 }

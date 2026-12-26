@@ -969,5 +969,10 @@
  "Theme settings, zoom and performance": "Настройки на темата, мащаб и производителност",
  "Theme settings": "Настройки на темата",
  "Reset theme settings": "Нулиране на настройките на темата",
- "Color from the cover": "Цвят от обложката"
+ "Color from the cover": "Цвят от обложката",
+ "Pages": "Страници",
+ "Main": "Основен",
+ "Sidebar": "Страничен панел",
+ "Modal": "Прозорец",
+ "Flat monospace layout with titled 1px frames.": "Плоско моноширинно оформление с рамки от 1 px и заглавия."
 }

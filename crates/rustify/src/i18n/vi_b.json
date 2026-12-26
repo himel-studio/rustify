@@ -969,5 +969,10 @@
  "Theme settings, zoom and performance": "Cài đặt chủ đề, thu phóng và hiệu năng",
  "Theme settings": "Cài đặt chủ đề",
  "Reset theme settings": "Đặt lại cài đặt chủ đề",
- "Color from the cover": "Màu từ ảnh bìa"
+ "Color from the cover": "Màu từ ảnh bìa",
+ "Pages": "Trang",
+ "Main": "Chính",
+ "Sidebar": "Thanh bên",
+ "Modal": "Cửa sổ",
+ "Flat monospace layout with titled 1px frames.": "Bố cục phẳng đơn cách với khung 1px có tiêu đề."
 }

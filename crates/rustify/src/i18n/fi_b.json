@@ -969,5 +969,10 @@
  "Theme settings, zoom and performance": "Teeman asetukset, zoomaus ja suorituskyky",
  "Theme settings": "Teeman asetukset",
  "Reset theme settings": "Palauta teeman asetukset",
- "Color from the cover": "Väri kansikuvasta"
+ "Color from the cover": "Väri kansikuvasta",
+ "Pages": "Sivut",
+ "Main": "Päänäkymä",
+ "Sidebar": "Sivupaneeli",
+ "Modal": "Ikkuna",
+ "Flat monospace layout with titled 1px frames.": "Litteä tasalevyinen asettelu otsikoiduilla 1 px kehyksillä."
 }

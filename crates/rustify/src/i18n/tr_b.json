@@ -969,5 +969,10 @@
  "Theme settings, zoom and performance": "Tema ayarları, yakınlaştırma ve performans",
  "Theme settings": "Tema ayarları",
  "Reset theme settings": "Tema ayarlarını sıfırla",
- "Color from the cover": "Kapaktan gelen renk"
+ "Color from the cover": "Kapaktan gelen renk",
+ "Pages": "Sayfalar",
+ "Main": "Ana alan",
+ "Sidebar": "Kenar çubuğu",
+ "Modal": "Pencere",
+ "Flat monospace layout with titled 1px frames.": "Başlıklı 1 px çerçevelere sahip düz eşit aralıklı düzen."
 }

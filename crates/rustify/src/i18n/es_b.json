@@ -967,5 +967,10 @@
  "Theme settings, zoom and performance": "Ajustes del tema, zoom y rendimiento",
  "Theme settings": "Ajustes del tema",
  "Reset theme settings": "Restablecer ajustes del tema",
- "Color from the cover": "Color de la portada"
+ "Color from the cover": "Color de la portada",
+ "Pages": "Páginas",
+ "Main": "Principal",
+ "Sidebar": "Panel",
+ "Modal": "Ventana",
+ "Flat monospace layout with titled 1px frames.": "Diseño plano monoespaciado con marcos titulados de 1 px."
 }

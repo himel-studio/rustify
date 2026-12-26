@@ -969,5 +969,10 @@
  "Theme settings, zoom and performance": "테마 설정, 확대/축소, 성능",
  "Theme settings": "테마 설정",
  "Reset theme settings": "테마 설정 초기화",
- "Color from the cover": "커버 아트 색상"
+ "Color from the cover": "커버 아트 색상",
+ "Pages": "페이지",
+ "Main": "메인",
+ "Sidebar": "사이드바",
+ "Modal": "창",
+ "Flat monospace layout with titled 1px frames.": "제목이 있는 1px 프레임의 플랫 고정폭 레이아웃."
 }

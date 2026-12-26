@@ -969,5 +969,10 @@
  "Theme settings, zoom and performance": "Ρυθμίσεις θέματος, ζουμ και απόδοση",
  "Theme settings": "Ρυθμίσεις θέματος",
  "Reset theme settings": "Επαναφορά ρυθμίσεων θέματος",
- "Color from the cover": "Χρώμα από το εξώφυλλο"
+ "Color from the cover": "Χρώμα από το εξώφυλλο",
+ "Pages": "Σελίδες",
+ "Main": "Κύριο",
+ "Sidebar": "Πλευρική στήλη",
+ "Modal": "Παράθυρο",
+ "Flat monospace layout with titled 1px frames.": "Επίπεδη μονοδιάστατη διάταξη με πλαίσια 1 px και τίτλους."
 }

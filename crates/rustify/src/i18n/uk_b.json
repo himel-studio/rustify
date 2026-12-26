@@ -969,5 +969,10 @@
  "Theme settings, zoom and performance": "Налаштування теми, масштаб і продуктивність",
  "Theme settings": "Налаштування теми",
  "Reset theme settings": "Скинути налаштування теми",
- "Color from the cover": "Колір з обкладинки"
+ "Color from the cover": "Колір з обкладинки",
+ "Pages": "Сторінки",
+ "Main": "Головна",
+ "Sidebar": "Бічна панель",
+ "Modal": "Вікно",
+ "Flat monospace layout with titled 1px frames.": "Плаский моноширинний макет із рамками 1 px і заголовками."
 }

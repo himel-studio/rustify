@@ -969,5 +969,10 @@
  "Theme settings, zoom and performance": "Configurações do tema, zoom e desempenho",
  "Theme settings": "Configurações do tema",
  "Reset theme settings": "Redefinir configurações do tema",
- "Color from the cover": "Cor da capa"
+ "Color from the cover": "Cor da capa",
+ "Pages": "Páginas",
+ "Main": "Principal",
+ "Sidebar": "Painel lateral",
+ "Modal": "Janela",
+ "Flat monospace layout with titled 1px frames.": "Layout plano monoespaçado com molduras tituladas de 1 px."
 }

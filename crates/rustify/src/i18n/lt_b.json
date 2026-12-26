@@ -969,5 +969,10 @@
  "Theme settings, zoom and performance": "Temos nustatymai, mastelis ir našumas",
  "Theme settings": "Temos nustatymai",
  "Reset theme settings": "Atkurti temos nustatymus",
- "Color from the cover": "Spalva iš viršelio"
+ "Color from the cover": "Spalva iš viršelio",
+ "Pages": "Puslapiai",
+ "Main": "Pagrindinis",
+ "Sidebar": "Šoninis skydelis",
+ "Modal": "Langas",
+ "Flat monospace layout with titled 1px frames.": "Plokščias vienodo pločio išdėstymas su 1 px rėmeliais ir pavadinimais."
 }

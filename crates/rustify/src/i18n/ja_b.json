@@ -969,5 +969,10 @@
  "Theme settings, zoom and performance": "テーマの設定、ズーム、パフォーマンス",
  "Theme settings": "テーマの設定",
  "Reset theme settings": "テーマの設定をリセット",
- "Color from the cover": "アートワークの色"
+ "Color from the cover": "アートワークの色",
+ "Pages": "ページ",
+ "Main": "メイン",
+ "Sidebar": "サイドバー",
+ "Modal": "ウィンドウ",
+ "Flat monospace layout with titled 1px frames.": "タイトル付き1pxフレームのフラットな等幅レイアウト。"
 }

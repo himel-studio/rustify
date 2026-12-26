@@ -969,5 +969,10 @@
  "Theme settings, zoom and performance": "การตั้งค่าธีม การซูม และประสิทธิภาพ",
  "Theme settings": "การตั้งค่าธีม",
  "Reset theme settings": "รีเซ็ตการตั้งค่าธีม",
- "Color from the cover": "สีจากภาพปก"
+ "Color from the cover": "สีจากภาพปก",
+ "Pages": "หน้า",
+ "Main": "หลัก",
+ "Sidebar": "แถบด้านข้าง",
+ "Modal": "หน้าต่าง",
+ "Flat monospace layout with titled 1px frames.": "เลย์เอาต์แบบเรียบฟอนต์ความกว้างคงที่พร้อมกรอบ 1px มีชื่อหัวข้อ"
 }

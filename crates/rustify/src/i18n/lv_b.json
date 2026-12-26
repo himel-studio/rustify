@@ -969,5 +969,10 @@
  "Theme settings, zoom and performance": "Motīva iestatījumi, tālummaiņa un veiktspēja",
  "Theme settings": "Motīva iestatījumi",
  "Reset theme settings": "Atiestatīt motīva iestatījumus",
- "Color from the cover": "Krāsa no vāciņa"
+ "Color from the cover": "Krāsa no vāciņa",
+ "Pages": "Lapas",
+ "Main": "Galvenais",
+ "Sidebar": "Sānjosla",
+ "Modal": "Logs",
+ "Flat monospace layout with titled 1px frames.": "Plakans vienādplatuma izkārtojums ar 1 px rāmjiem un virsrakstiem."
 }

@@ -969,5 +969,10 @@
  "Theme settings, zoom and performance": "Témabeállítások, nagyítás és teljesítmény",
  "Theme settings": "Témabeállítások",
  "Reset theme settings": "Témabeállítások visszaállítása",
- "Color from the cover": "Szín a borítóról"
+ "Color from the cover": "Szín a borítóról",
+ "Pages": "Oldalak",
+ "Main": "Fő nézet",
+ "Sidebar": "Oldalsáv",
+ "Modal": "Ablak",
+ "Flat monospace layout with titled 1px frames.": "Lapos, rögzített szélességű elrendezés feliratozott 1 px keretekkel."
 }

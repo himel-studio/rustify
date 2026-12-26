@@ -969,5 +969,10 @@
  "Theme settings, zoom and performance": "Setările temei, zoom și performanță",
  "Theme settings": "Setările temei",
  "Reset theme settings": "Resetează setările temei",
- "Color from the cover": "Culoarea copertei"
+ "Color from the cover": "Culoarea copertei",
+ "Pages": "Pagini",
+ "Main": "Principal",
+ "Sidebar": "Bară laterală",
+ "Modal": "Fereastră",
+ "Flat monospace layout with titled 1px frames.": "Aspect plat monospațiat cu cadre de 1 px cu titlu."
 }

@@ -969,5 +969,10 @@
  "Theme settings, zoom and performance": "Thema-instellingen, zoom en prestaties",
  "Theme settings": "Thema-instellingen",
  "Reset theme settings": "Thema-instellingen resetten",
- "Color from the cover": "Kleur van de hoes"
+ "Color from the cover": "Kleur van de hoes",
+ "Pages": "Pagina's",
+ "Main": "Hoofdvenster",
+ "Sidebar": "Zijbalk",
+ "Modal": "Venster",
+ "Flat monospace layout with titled 1px frames.": "Vlakke monospace-indeling met getitelde kaders van 1 px."
 }

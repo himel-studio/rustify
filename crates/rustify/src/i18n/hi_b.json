@@ -969,5 +969,10 @@
  "Theme settings, zoom and performance": "थीम की सेटिंग, ज़ूम और परफ़ॉर्मेंस",
  "Theme settings": "थीम की सेटिंग",
  "Reset theme settings": "थीम की सेटिंग रीसेट करें",
- "Color from the cover": "कवर का रंग"
+ "Color from the cover": "कवर का रंग",
+ "Pages": "पृष्ठ",
+ "Main": "मुख्य",
+ "Sidebar": "साइडबार",
+ "Modal": "विंडो",
+ "Flat monospace layout with titled 1px frames.": "शीर्षक वाले 1px फ़्रेम के साथ सपाट मोनोस्पेस लेआउट।"
 }

@@ -969,5 +969,10 @@
  "Theme settings, zoom and performance": "Teema seaded, suum ja jõudlus",
  "Theme settings": "Teema seaded",
  "Reset theme settings": "Lähtesta teema seaded",
- "Color from the cover": "Värv kaanepildilt"
+ "Color from the cover": "Värv kaanepildilt",
+ "Pages": "Lehed",
+ "Main": "Põhivaade",
+ "Sidebar": "Külgpaneel",
+ "Modal": "Aken",
+ "Flat monospace layout with titled 1px frames.": "Lame püsilaiusega kujundus pealkirjastatud 1 px raamidega."
 }

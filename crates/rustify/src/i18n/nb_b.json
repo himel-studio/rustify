@@ -969,5 +969,10 @@
  "Theme settings, zoom and performance": "Temainnstillinger, zoom og ytelse",
  "Theme settings": "Temainnstillinger",
  "Reset theme settings": "Tilbakestill temainnstillinger",
- "Color from the cover": "Farge fra omslaget"
+ "Color from the cover": "Farge fra omslaget",
+ "Pages": "Sider",
+ "Main": "Hovedområde",
+ "Sidebar": "Sidepanel",
+ "Modal": "Vindu",
+ "Flat monospace layout with titled 1px frames.": "Flat monospace-layout med 1 px-rammer og titler."
 }
