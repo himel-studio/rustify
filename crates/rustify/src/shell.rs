@@ -265,27 +265,33 @@ impl Desk {
     pub fn apply_look(&mut self, ctx: &mut Context) {
         let skin = self.extra.skin.unwrap_or_default();
         css::set_skin(skin);
-        if skin == Skin::Glass {
+        let active_skin = css::effective_skin();
+        if active_skin == Skin::Glass {
             css::set_backdrop(self.extra.theme_choice("background") == "From the theme", true)
         }
-        let from = Some((skin, css::active().sizes()));
+        let from = Some((active_skin, css::active().sizes()));
         if self.v.look_from != from {
-            // The first one is there already.
             if self.v.look_from.is_some() {
-                self.look = Look::of(skin)
+                self.look = Look::of(active_skin)
             }
             self.v.look_from = from
         }
         self.look.apply(ctx);
         css::apply_to_context(ctx, ACCENT);
-        self.extra.glass().apply(ctx)
+        if !css::text() {
+            self.extra.glass().apply(ctx)
+        }
     }
     pub fn shell(&mut self, ctx: &mut Context, g: ImageId) {
         #[cfg(feature = "lab")]
         self.lab_keys(ctx);
         let show_news = self.begin(ctx);
         self.apply_look(ctx);
-        if css::spotify() {
+        if css::text() {
+            let all = ctx.screen;
+            ctx.background().fill(all, 0., css::text_bg());
+            self.text_layout(ctx)
+        } else if css::spotify() {
             let all = ctx.screen;
             ctx.background().fill(all, 0., css::active().bg_top.unwrap_or(Color::BLACK));
             self.spotify_layout(ctx)

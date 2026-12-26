@@ -33,7 +33,8 @@ const GAP: f32 = 18.;
 const SHAPE: f32 = 0.625;
 
 /// The themes. Their files only say who made them, and in numbers what [`Look::usual`] is.
-const OFFICIAL: [(&str, Skin, &str); 3] = [
+const OFFICIAL: [(&str, Skin, &str); 4] = [
+    ("text", Skin::Text, include_str!("../../../themes/text.css")),
     ("spotify", Skin::Spotify, include_str!("../../../themes/spotify.css")),
     ("liquid-glass", Skin::Glass, include_str!("../../../themes/liquid-glass.css")),
     ("apple-music", Skin::Apple, include_str!("../../../themes/apple-music.css")),
@@ -146,7 +147,7 @@ impl Theme {
     }
     /// Whether it changes the colors, which a theme does not have to.
     fn has_colors(&self) -> bool {
-        let only = CustomTheme { glass_tint: None, glass_opacity: None, ..self.colors.colors_only() };
+        let only = CustomTheme { layout: css::LayoutMode::Default, glass_tint: None, glass_opacity: None, ..self.colors.colors_only() };
         !self.palette.is_empty() || only != CustomTheme::default()
     }
     /// A new theme says "me" until its author puts a name there.
@@ -578,6 +579,51 @@ struct State {
 
 /// The window in a few strokes, in the colors and shapes of a theme.
 fn picture(ui: &mut Ui, a: Rect, own: CustomTheme, skin: Skin) {
+    if skin == Skin::Text {
+        let t = css::resolve_in(own, skin);
+        let k = a.width() / 100.;
+        let at = |x: f32, y: f32, w: f32, h: f32| sub(a, x * k, y * k, w * k, h * k);
+        let bg = t.bg_top.or(t.bg_bottom).unwrap_or(Color::hex(0x121212));
+        let text = t.text.unwrap_or(Color::WHITE);
+        let muted = t.muted.unwrap_or(Color::hex(0xb3b3b3));
+        let accent = t.accent_active.or(t.accent).unwrap_or(Color::hex(0x1ed760));
+        let border = t.border_inactive.or(t.surface_border.filter(|c| c.a > 0.05)).unwrap_or(Color::hex(0x535353));
+        let hl = t.highlight.or(t.button_hover_bg.filter(|c| c.a > 0.05)).unwrap_or(Color::hex(0x1a1a1a));
+        let negative = ui.ctx.set_negative(false);
+        let mut p = ui.painter();
+        p.fill(a, 0., bg);
+        let frame = |p: &mut rust_glass::paint::Painter<'_>, r: Rect, active: bool| {
+            p.fill(r, 0., bg);
+            p.stroke(r, 0., 1., if active { accent } else { border });
+        };
+        frame(&mut p, at(3., 4., 23., 15.), false);
+        frame(&mut p, at(3., 21., 23., 22.), false);
+        frame(&mut p, at(28., 4., 69., 39.), true);
+        frame(&mut p, at(3., 45., 94., 9.), false);
+        for n in 0..4 {
+            p.fill(at(6., 7. + n as f32 * 3., 14., 1.2), 0., if n == 0 { accent } else { muted.fade(0.75) });
+        }
+        for n in 0..5 {
+            p.fill(at(6., 24. + n as f32 * 3.5, 3., 3.), 0., hl);
+            p.fill(at(10.5, 24.8 + n as f32 * 3.5, 12., 1.2), 0., text.fade(0.85));
+        }
+        p.fill(at(32., 8., 28., 3.), 0., accent);
+        for n in 0..4 {
+            let x = 32. + n as f32 * 16.;
+            p.fill(at(x, 14., 13., 13.), 0., hl);
+            p.stroke(at(x, 14., 13., 13.), 0., 1., border.fade(0.6));
+            p.fill(at(x, 29., 10., 1.3), 0., text.fade(0.9));
+            p.fill(at(x, 32., 8., 1.1), 0., muted.fade(0.7));
+        }
+        p.fill(at(6., 47., 4., 4.), 0., hl);
+        p.fill(at(12., 47.6, 16., 1.4), 0., text);
+        p.fill(at(6., 52., 42., 1.4), 0., accent);
+        p.fill(at(48., 52., 46., 1.4), 0., hl);
+        p.stroke(a, 0., 1., border);
+        drop(p);
+        ui.ctx.set_negative(negative);
+        return;
+    }
     let (t, flat) = (css::resolve_in(own, skin), skin == Skin::Spotify);
     let k = a.width() / 100.;
     let at = |x: f32, y: f32, w: f32, h: f32| sub(a, x * k, y * k, w * k, h * k);

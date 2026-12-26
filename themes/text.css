@@ -1,0 +1,17 @@
+/**
+ * @name Text
+ * @author himelmaj
+ * @description Spicetify Text classic layout: flat monospace typography, titled 1px frames, square covers, dashed volume bar, and dual-contrast progress bar.
+ * @version 1.0.0
+ * @base text
+ */
+:root {
+  --radius: 0px;
+  --button-radius: 0px;
+  --cover-radius: 0px;
+  --gap: 12px;
+  --library-width: 248px;
+  --row-height: 44px;
+  --cover-size: 160px;
+  --cover-space: 14px;
+}

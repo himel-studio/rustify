@@ -21,25 +21,46 @@ pub fn always_white(ctx: &Context) -> Color {
 }
 /// Of what is liked, and of what cannot be undone.
 pub fn pink() -> Color {
-    if css::apple() { accent_color() } else { PINK }
+    if css::text() {
+        css::text_active_accent()
+    } else if css::apple() {
+        accent_color()
+    } else {
+        PINK
+    }
 }
 pub const SPOTIFY_GREEN: Color = Color::hex(0x1ed760);
 /// Buttons that delete or end something.
 pub const DANGER: Color = Color::hex(0xff3b48);
 pub const UV: Rect = rect(0., 0., 1., 1.);
 pub fn accent_color() -> Color {
+    if css::text() {
+        return css::text_accent();
+    }
     css::active().accent.unwrap_or(ACCENT)
 }
 pub fn text_color() -> Color {
+    if css::text() {
+        return css::text_fg();
+    }
     css::active().text.unwrap_or(WHITE)
 }
 pub fn muted_color() -> Color {
+    if css::text() {
+        return css::text_muted();
+    }
     css::active().muted.unwrap_or(MUTED)
 }
 pub fn faint_color() -> Color {
+    if css::text() {
+        return css::active().faint.unwrap_or_else(css::text_muted);
+    }
     css::active().faint.unwrap_or(FAINT)
 }
 pub fn ink_color() -> Color {
+    if css::text() {
+        return css::active().ink.unwrap_or_else(css::text_bg);
+    }
     css::active().ink.unwrap_or(INK)
 }
 /// Sizes and glass of the layout, in points. The lab build changes them while the app runs.
@@ -79,6 +100,7 @@ impl Look {
             Skin::Glass => Self::default(),
             Skin::Spotify => Self { radius: 8., gap: 8., side: 320., row: 50., space: 20., ..Self::default() },
             Skin::Apple => Self { radius: 18., gap: 10., side: 276., row: 52., card: 184., space: 21., blur: 32., ..Self::default() },
+            Skin::Text => Self { blur: 0., tint: 0., radius: 0., gap: 12., side: 248., row: 44., card: 160., space: 14., ..Self::default() },
         }
     }
     /// With the sizes that the listener changed.
@@ -99,7 +121,11 @@ impl Look {
         ctx.theme.thick.blur = self.blur;
         ctx.theme.regular.blur = self.blur * 0.75;
         ctx.theme.glass_tint = self.tint;
-        ctx.theme.flat = css::spotify().then_some(Color::hex(0x282828));
+        ctx.theme.flat = if css::text() {
+            Some(css::text_bg())
+        } else {
+            css::spotify().then_some(Color::hex(0x282828))
+        };
     }
 }
 /// Adds the typefaces that come with the app. [`fonts`] takes them by name.
@@ -125,6 +151,7 @@ pub fn fonts(ctx: &mut Context, skin: Skin) {
     } else {
         ctx.text.set_families("Spotify Mix UI", "Spotify Mix UI Title", "Spotify Mix UI Cyrillic", "Spotify Mix UI Title Cyrillic")
     }
+    ctx.text.set_monospace_mode(skin == Skin::Text || css::text());
 }
 pub fn glow(ctx: &mut Context) -> ImageId {
     let mut pixels = Vec::with_capacity(256 * 256 * 4);
@@ -146,6 +173,10 @@ pub fn glow_color(color: u32) -> Color {
 }
 pub fn background_bleed(ctx: &mut Context, g: ImageId, c: Color, bleed: f32) {
     let s = ctx.screen;
+    if css::text() {
+        ctx.background().fill(s.expand(bleed), Corner::Radius(0.), css::text_bg());
+        return;
+    }
     let (w, h) = (s.width(), s.height());
     let theme = css::active();
     let top = theme.bg_top.unwrap_or(Color::hex(0x211c38));
@@ -230,6 +261,20 @@ pub fn sub(a: Rect, x: f32, y: f32, w: f32, h: f32) -> Rect {
     rect(a.left() + x, a.top() + y, w, h)
 }
 fn themed_text_color(c: Color) -> Color {
+    if css::text() {
+        if c == WHITE {
+            return css::text_fg();
+        } else if c == MUTED {
+            return css::text_muted();
+        } else if c == FAINT {
+            return faint_color();
+        } else if c == ACCENT {
+            return css::text_active_accent();
+        } else if c == INK {
+            return ink_color();
+        }
+        return c;
+    }
     let theme = css::active();
     if c == WHITE {
         theme.text.unwrap_or(c)
@@ -271,7 +316,7 @@ pub fn fitted(ui: &mut Ui, s: &str, style: &TextStyle, w: f32) -> Option<std::rc
     if ui.layout_text(s, style).size.x <= w + 0.05 {
         return None;
     }
-    let id = Id::new(("fit", s, style.size.to_bits(), style.weight, w.to_bits()));
+    let id = Id::new(("fit", css::text(), s, style.size.to_bits(), style.weight, w.to_bits()));
     Some(ui
         .ctx
         .try_get::<std::rc::Rc<String>>(id)
@@ -331,7 +376,7 @@ pub fn link_text_ex(
     let b = rect(a.left(), a.top(), w, a.height());
     let (r, h) = hit(ui, key, b, label);
     let base = themed_text_color(base);
-    let accent = accent_color();
+    let accent = if css::text() { css::text_active_accent() } else { accent_color() };
     let c = base.lerp(accent, h);
     draw_text(ui, b, label, size, weight, c, false);
     if h > 0.01 {
@@ -437,6 +482,15 @@ pub fn suggested_badge(ui: &mut Ui, cover: Rect) {
 /// Draws the explicit-content badge at the start of `a` and returns the
 /// horizontal offset for the following text.
 pub fn explicit_badge(ui: &mut Ui, a: Rect) -> f32 {
+    if css::text() {
+        let badge = rect(a.left(), a.center().y - 7.5, 16., 15.);
+        let mut p = ui.painter();
+        p.fill(badge, Corner::Radius(0.), css::text_highlight());
+        p.stroke(badge, Corner::Radius(0.), 1., css::text_border_inactive());
+        drop(p);
+        draw_text(ui, badge, "E", 10.5, Weight::Bold, css::text_muted(), true);
+        return 21.;
+    }
     if css::apple() {
         let badge = rect(a.left(), a.center().y - 5., 11., 11.);
         ui.painter().fill(badge, 2.5, Color::white(0.5));
@@ -712,7 +766,82 @@ pub fn press(ui: &mut Ui, r: &Response) -> f32 {
     ui.ctx
         .animate_bool(r.id.with("down"), r.held, Tuning::PRESS)
 }
+pub fn text_frame<R>(
+    ctx: &mut Context,
+    id: impl Hash,
+    rect: Rect,
+    title: &str,
+    order: Order,
+    pad: f32,
+    force_active: bool,
+    presence: f32,
+    f: impl FnOnce(&mut Ui) -> R,
+) -> R {
+    let rect = rect.snap(ctx.pixels_per_point);
+    let fid = Id::new(("text-frame", Id::new(id).0));
+    let layer = ctx.layer(fid, order);
+    if order != Order::Content {
+        ctx.interact(fid.with("block"), rect, Rect::EVERYTHING, layer, Sense::Hover);
+    }
+    let hovered = ctx.input.pointer.is_some_and(|p| rect.contains(p));
+    let active_t = ctx.animate_bool(fid.with("border-active"), force_active || hovered, Tuning::SNAP);
+    let bg = css::text_bg().fade(presence);
+    let border = css::text_border_inactive()
+        .lerp(css::text_border_active(), active_t)
+        .fade(presence);
+    let title_col = css::text_header_color()
+        .lerp(css::text_border_active(), active_t)
+        .fade(presence);
+    ctx.painter(layer, Rect::EVERYTHING).fill(rect, Corner::Radius(0.), bg);
+    let out = {
+        let mut ui = Ui::new(ctx, layer, fid, rect.shrink(pad));
+        ui.clip = rect.shrink(1.);
+        ui.surface = rust_glass::theme::Surface::Content { dark: true };
+        ui.opacity = presence;
+        f(&mut ui)
+    };
+    let mut p = ctx.painter(layer, Rect::EVERYTHING);
+    p.stroke(rect, Corner::Radius(0.), 1., border);
+    drop(p);
+    let max_title_w = (rect.width() - 20.).max(0.);
+    if !title.is_empty() && max_title_w >= 14. {
+        let style = TextStyle::new(13.5).weight(Weight::Regular);
+        let full = ctx.text.layout(title, &style);
+        let l = if full.size.x <= max_title_w + 0.5 {
+            full
+        } else {
+            let chars: Vec<char> = title.chars().collect();
+            let (mut lo, mut hi) = (0usize, chars.len());
+            while lo < hi {
+                let mid = (lo + hi).div_ceil(2);
+                let cand: String = chars[..mid].iter().collect::<String>() + "…";
+                if ctx.text.layout(&cand, &style).size.x <= max_title_w {
+                    lo = mid;
+                } else {
+                    hi = mid - 1;
+                }
+            }
+            let cand: String = chars[..lo].iter().collect::<String>() + "…";
+            ctx.text.layout(&cand, &style)
+        };
+        let tx = (rect.left() + 10.).round();
+        let ty = (rect.top() - l.size.y * 0.5).round();
+        let tw = l.size.x;
+        let cutout = Rect::from_min_size(vec2(tx - 4., rect.top() - 4.), vec2(tw + 8., 8.));
+        let mut p = ctx.painter(layer, Rect::EVERYTHING);
+        p.fill(cutout, Corner::Radius(0.), bg);
+        p.text(vec2(tx, ty), &l, title_col);
+    }
+    out
+}
+
 pub fn surface(ui: &mut Ui, a: Rect, r: f32, t: f32) {
+    if css::text() {
+        let mut p = ui.painter();
+        p.fill(a, Corner::Radius(0.), css::text_bg().lerp(css::text_highlight(), t));
+        p.stroke(a, Corner::Radius(0.), 1., css::text_border_inactive().lerp(css::text_border_active(), t * 0.7));
+        return;
+    }
     let theme = css::active();
     let op = theme.surface_opacity.unwrap_or(1.0);
     let top = theme
@@ -735,6 +864,13 @@ pub fn surface(ui: &mut Ui, a: Rect, r: f32, t: f32) {
 /// A card on a panel. It is a piece of glass of its own that bends the panel under it, `on` with the
 /// accent color in it, or a plain surface where the theme wants one.
 pub fn card(ui: &mut Ui, key: impl Hash, a: Rect, r: f32, on: f32) {
+    if css::text() {
+        surface(ui, a, 0., 0.35 * on);
+        if on > 0.01 {
+            ui.painter().stroke(a, Corner::Radius(0.), 1., css::text_border_inactive().lerp(css::text_border_active(), on));
+        }
+        return;
+    }
     if css::spotify() || css::active().surface_bg.is_some() {
         surface(ui, a, r, 0.18 * on);
         let mut p = ui.painter();
@@ -864,6 +1000,23 @@ pub fn download_button(ui: &mut Ui, key: impl Hash, a: Rect, state: DownloadButt
     r.clicked()
 }
 pub fn icon(ui: &mut Ui, key: impl Hash, a: Rect, i: Icon, label: &str, on: bool) -> bool {
+    if css::text() {
+        let (r, h) = hit(ui, key, a, label);
+        let t = ui.ctx.animate_bool(r.id.with("on"), on, Tuning::SMOOTH);
+        let mut p = ui.painter();
+        if h > 0.01 {
+            p.fill(a, Corner::Radius(0.), css::text_highlight().fade(h));
+        }
+        let side = a.width().min(a.height());
+        let size = (side * 0.56).clamp(13., 18.);
+        let col = css::text_muted().lerp(css::text_fg(), h).lerp(css::text_active_accent(), t);
+        p.icon(a.center(), size, i, col);
+        drop(p);
+        if r.hovered && !label.is_empty() {
+            tooltip(ui.ctx, r.id, r.rect, label)
+        }
+        return r.clicked();
+    }
     let (r, h) = hit(ui, key, a, label);
     let gel = PressEffect::update(ui.ctx, &r, ui.enabled as u8 as f32);
     let t = ui.ctx.animate_bool(r.id.with("on"), on, Tuning::SMOOTH);
@@ -928,6 +1081,26 @@ pub fn play(ui: &mut Ui, key: impl Hash, a: Rect, on: bool, loading: bool) -> bo
 }
 /// The play button. `plain` is the one of the player, which Spotify keeps white.
 pub fn play_in(ui: &mut Ui, key: impl Hash, a: Rect, on: bool, loading: bool, plain: bool) -> bool {
+    if css::text() {
+        let (r, h) = hit(ui, key, a, if on { tr("Pause") } else { tr("Play") });
+        let t = ui.ctx.animate_bool(r.id.with("play"), on, Tuning::PRESS);
+        let bg = css::text_bg().lerp(css::text_highlight(), h);
+        let border = css::text_border_inactive().lerp(css::text_border_active(), h.max(t));
+        let fg = css::text_muted().lerp(css::text_fg(), h).lerp(css::text_active_accent(), t.max(h * 0.5));
+        let mut p = ui.painter();
+        p.fill(a, Corner::Radius(0.), bg);
+        p.stroke(a, Corner::Radius(0.), 1., border);
+        if !loading {
+            let size = (a.width().min(a.height()) * 0.48).clamp(13., 20.);
+            p.icon(a.center(), size, if on { Icon::Pause } else { Icon::Play }, fg);
+        } else {
+            drop(p);
+            ui.in_rect(r.id.with("wait"), a.shrink(a.width() * 0.24), |ui| {
+                ui.add(Spinner::new().size(a.width() * 0.48).color(fg));
+            });
+        }
+        return r.clicked();
+    }
     let (r, h) = hit(ui, key, a, if on { tr("Pause") } else { tr("Play") });
     let gel = PressEffect::update(ui.ctx, &r, ui.enabled as u8 as f32);
     let t = ui.ctx.animate_bool(r.id.with("play"), on, Tuning::PRESS);
@@ -989,12 +1162,36 @@ pub enum Tone {
 }
 /// How round a button of this height is.
 pub fn button_corner(h: f32) -> Corner {
+    if css::text() {
+        return Corner::Radius(0.);
+    }
     css::active().button_radius.map_or(Corner::Capsule, |r| Corner::Radius(r.min(h * 0.5)))
 }
 /// The surface of a button: glass over the page, a fill where it lies on glass already. It swells
 /// under the finger, stretches after it and lights up where it is touched. `on` is how much of its
 /// color it has. Returns where it is now and the color of its words.
 pub fn bezel(ui: &mut Ui, r: &Response, tone: Tone, on: f32) -> (PressEffect, Color) {
+    if css::text() {
+        let h = ui.ctx.animate_bool(r.id.with("h"), r.hovered, Tuning::SNAP);
+        let on = on.clamp(0., 1.);
+        let bg = match tone {
+            Tone::Danger => css::text_bg().lerp(css::text_danger().fade(0.25), h.max(on * 0.5)),
+            Tone::Main => css::text_bg().lerp(css::text_highlight(), h.max(on)),
+        };
+        let border = match tone {
+            Tone::Danger => css::text_danger(),
+            Tone::Main => css::text_border_inactive().lerp(css::text_border_active(), on.max(h * 0.7)),
+        };
+        let fg = match tone {
+            Tone::Danger => css::text_fg(),
+            Tone::Main => css::text_muted().lerp(css::text_fg(), h.max(on)),
+        };
+        let mut p = ui.painter();
+        p.fill(r.rect, Corner::Radius(0.), bg);
+        p.stroke(r.rect, Corner::Radius(0.), 1., border);
+        let gel = PressEffect { rect: r.rect, scale: 1., hover: h, amount: 0., bend: 0., glow: None };
+        return (gel, fg);
+    }
     let gel = PressEffect::update(ui.ctx, r, ui.enabled as u8 as f32);
     let (theme, on) = (css::active(), on.clamp(0., 1.));
     let op = theme.button_opacity.unwrap_or(1.);
@@ -1089,6 +1286,29 @@ pub fn button(ui: &mut Ui, key: impl Hash, a: Rect, s: &str, i: Option<Icon>, si
     r.clicked()
 }
 pub fn pill(ui: &mut Ui, key: impl Hash, a: Rect, s: &str, i: Option<Icon>, on: bool) -> bool {
+    if css::text() {
+        let (r, h) = hit(ui, key, a, s);
+        let t = turned(ui, r.id.with("sel"), on);
+        let bg = css::text_bg().lerp(css::text_highlight(), h.max(t));
+        let border = css::text_border_inactive().lerp(css::text_border_active(), t.max(h * 0.7));
+        let fg = css::text_muted().lerp(css::text_fg(), h.max(t));
+        let mut p = ui.painter();
+        p.fill(a, Corner::Radius(0.), bg);
+        p.stroke(a, Corner::Radius(0.), 1., border);
+        drop(p);
+        let weight = if on { Weight::Bold } else { Weight::Regular };
+        let style = snug(ui, s, TextStyle::new(13.5).weight(weight), a.width() - if i.is_some() { 34. } else { 14. });
+        let short = fitted(ui, s, &style, a.width() - if i.is_some() { 34. } else { 14. });
+        let l = ui.layout_text(short.as_ref().map_or(s, |t| t.as_str()), &style);
+        let (iw, gap) = if i.is_some() { (14., 6.) } else { (0., 0.) };
+        let left = a.center().x - (l.size.x + iw + gap) * 0.5;
+        let mut p = ui.painter();
+        if let Some(icon) = i {
+            p.icon(vec2(left + iw * 0.5, a.center().y), 14., icon, fg.lerp(css::text_active_accent(), t));
+        }
+        p.text(vec2((left + iw + gap).round(), (a.center().y - l.size.y * 0.5).round()), &l, fg);
+        return r.clicked();
+    }
     button(ui, key, a, s, i, 14., Tone::Main, on)
 }
 /// Height of the button that follows, and the size of its words.
@@ -1332,6 +1552,12 @@ pub fn lower(ui: &mut Ui) {
 }
 
 pub fn page_title(ui: &mut Ui, s: &str) {
+    if css::text() {
+        let a = row(ui, 34.);
+        mark_heading(ui, a, s);
+        draw_text(ui, a, s, 20., Weight::Bold, css::text_banner(), false);
+        return;
+    }
     if css::apple() {
         ui.space(15.);
         let a = row(ui, 40.);
@@ -1346,19 +1572,25 @@ pub fn page_title(ui: &mut Ui, s: &str) {
 
 /// Text size of a section title.
 pub fn section_size() -> f32 {
+    if css::text() {
+        return 14.;
+    }
     if css::apple() {
         return 16.;
     }
     if css::spotify() { 21.5 } else { 20. }
 }
 pub fn section_title(ui: &mut Ui, s: &str) {
-    let a = row(ui, 32.);
+    let a = row(ui, if css::text() { 26. } else { 32. });
     mark_heading(ui, a, s);
     text(ui, a, s, section_size(), Weight::Bold, WHITE)
 }
 
 /// A small choice in a line of choices. The chosen one is filled.
 pub fn chip(ui: &mut Ui, key: impl Hash, a: Rect, s: &str, size: f32, on: bool) -> bool {
+    if css::text() {
+        return pill(ui, key, a, s, None, on);
+    }
     let (r, h) = hit(ui, key, a, s);
     let gel = PressEffect::update(ui.ctx, &r, ui.enabled as u8 as f32);
     let t = turned(ui, r.id.with("sel"), on);
@@ -1544,6 +1776,9 @@ pub fn beside(ui: &mut Ui, id: Id, a: Rect, label: &str) {
 /// Corner radius of a square cover. Spotify prints labels into the corners of its own covers,
 /// so it has to stay small.
 pub fn cover_radius(width: f32) -> f32 {
+    if css::text() {
+        return 0.;
+    }
     if let Some(r) = css::active().cover_radius {
         // It is meant for a cover in a shelf.
         return (r * (width / 155.).clamp(0.6, 1.6)).min(width * 0.5);
@@ -1558,6 +1793,9 @@ pub fn cover_radius(width: f32) -> f32 {
 }
 /// Colors of a cover that is not there yet.
 fn placeholder(fallback: Icon) -> (u32, u32) {
+    if css::text() {
+        return (0x1a1a1a, 0x1a1a1a);
+    }
     match fallback {
         Icon::Heart => (0x6439ed, 0xe7beff),
         _ if css::spotify() => (0x333333, 0x282828),
@@ -1905,7 +2143,7 @@ impl Art {
             }
         };
         // Nothing there is blurred, and one pixel stands in for the backdrop.
-        let backdrop = if css::spotify() { vec![0; 4] } else { backdrop };
+        let backdrop = if css::spotify() || css::text() { vec![0; 4] } else { backdrop };
         let size = bytes.len() + backdrop.len();
         self.failed.remove(&u);
         if let Some(e) = self.images.get_mut(&u) {
@@ -2254,7 +2492,8 @@ impl Desk {
         if !ui.clip.intersects(&a) || a.width() < 0.5 || a.height() < 0.5 {
             return;
         }
-        let corner = if round {
+        let text_mode = css::text();
+        let corner = if round && !text_mode {
             Corner::Capsule
         } else {
             Corner::Radius(cover_radius(a.width()))
@@ -2285,22 +2524,32 @@ impl Desk {
         let lit = always_white(ui.ctx);
         let light = ui.ctx.negative();
         let mut p = ui.painter();
-        if big && shade < 0.05 {
+        if big && shade < 0.05 && !text_mode {
             p.shadow(a, corner, 19., Color::black(if light { 0.16 } else { 0.38 }))
         }
         let uv = |aspect: f32| if full_uv { rect(0., 0., 1., 1.) } else { fill_uv(aspect, a) };
         if let Some((id, aspect)) = under {
             p.image(a, corner, id, uv(aspect), WHITE.fade(old))
         } else if loaded.is_none() || (!instant && alpha < 1.) {
-            let (hi, lo) = placeholder(fallback);
-            p.gradient(a, corner, Color::hex(hi), Color::hex(lo), vec2(0.65, 1.));
-            p.icon(
-                a.center(),
-                (a.width().min(a.height()) * 0.44).max(4.),
-                fallback,
-                // Without a picture it is all there is, also where nothing fades.
-                if fallback == Icon::Heart { lit } else { WHITE }.fade(if loaded.is_none() { 1. } else { (1. - alpha).max(0.) }),
-            )
+            if text_mode {
+                let icon_col = if fallback == Icon::Heart { css::text_active_accent() } else { css::text_muted() };
+                p.fill(a, corner, css::text_highlight());
+                p.icon(
+                    a.center(),
+                    (a.width().min(a.height()) * 0.36).max(4.),
+                    fallback,
+                    icon_col.fade(if loaded.is_none() { 1. } else { (1. - alpha).max(0.) }),
+                );
+            } else {
+                let (hi, lo) = placeholder(fallback);
+                p.gradient(a, corner, Color::hex(hi), Color::hex(lo), vec2(0.65, 1.));
+                p.icon(
+                    a.center(),
+                    (a.width().min(a.height()) * 0.44).max(4.),
+                    fallback,
+                    if fallback == Icon::Heart { lit } else { WHITE }.fade(if loaded.is_none() { 1. } else { (1. - alpha).max(0.) }),
+                );
+            }
         }
         if let Some((id, _, aspect, _)) = loaded {
             p.image(a, corner, id, uv(aspect), WHITE.fade(alpha.min(1.)))
@@ -2308,7 +2557,9 @@ impl Desk {
         if shade > 0.001 {
             p.fill(a, corner, Color::black(shade));
         }
-        if !css::spotify() {
+        if text_mode {
+            p.stroke(a, corner, 1., css::text_border_inactive().fade(0.45));
+        } else if !css::spotify() {
             p.stroke(a, corner, 1., Color::white(0.12))
         }
     }
@@ -2344,16 +2595,16 @@ impl Desk {
         if !ui.clip.intersects(&a) || a.width() < 0.5 {
             return None;
         }
+        let text_mode = css::text();
         let square = cover_radius(a.width());
-        // A square one has the corners that covers have at rest.
-        let corner = if round < 0.001 { Corner::Radius(square) } else { Corner::Circular(square + (a.width() * 0.5 - square) * round) };
+        let corner = if text_mode || round < 0.001 { Corner::Radius(square) } else { Corner::Circular(square + (a.width() * 0.5 - square) * round) };
         let loaded = self.art.picture(ui.ctx, &self.jobs, art, side, self.extra.artwork);
         let now = ui.ctx.time;
         if loaded.is_some_and(|l| l.3.is_some()) {
             ui.ctx.request_repaint()
         }
         let mut p = ui.painter();
-        if a.width() > 90. {
+        if a.width() > 90. && !text_mode {
             p.shadow(a, corner, 19., Color::black(0.38));
         }
         if let Some((id, born, aspect, under)) = loaded {
@@ -2364,6 +2615,10 @@ impl Desk {
                 alpha = new
             }
             p.image(a, corner, id, fill_uv(aspect, a), WHITE.fade(alpha))
+        } else if text_mode {
+            let icon_col = if fallback == Icon::Heart { css::text_active_accent() } else { css::text_muted() };
+            p.fill(a, corner, css::text_highlight());
+            p.icon(a.center(), (a.width().min(a.height()) * 0.36).max(4.), fallback, icon_col);
         } else {
             let (hi, lo) = placeholder(fallback);
             p.gradient(a, corner, Color::hex(hi), Color::hex(lo), vec2(0.65, 1.));
@@ -2374,7 +2629,9 @@ impl Desk {
                 WHITE,
             );
         }
-        if !css::spotify() {
+        if text_mode {
+            p.stroke(a, corner, 1., css::text_border_inactive().fade(0.45));
+        } else if !css::spotify() {
             p.stroke(a, corner, 1., Color::white(0.12));
         }
         loaded.map(|l| l.0)

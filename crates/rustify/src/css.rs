@@ -19,8 +19,16 @@ use std::{
 pub const PANEL: Color = Color::hex(0x121212);
 pub const CARD: Color = Color::hex(0x1f1f1f);
 
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum LayoutMode {
+    #[default]
+    Default,
+    Text,
+}
+
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct CustomTheme {
+    pub layout: LayoutMode,
     pub bg_top: Option<Color>,
     pub bg_bottom: Option<Color>,
     pub bg_glow: Option<Color>,
@@ -28,6 +36,12 @@ pub struct CustomTheme {
     pub bg_overlay_opacity: Option<f32>,
 
     pub accent: Option<Color>,
+    pub accent_active: Option<Color>,
+    pub banner: Option<Color>,
+    pub border_active: Option<Color>,
+    pub border_inactive: Option<Color>,
+    pub header_color: Option<Color>,
+    pub highlight: Option<Color>,
     pub text: Option<Color>,
     pub muted: Option<Color>,
     pub faint: Option<Color>,
@@ -216,11 +230,44 @@ impl CustomTheme {
             ..Default::default()
         }
     }
+    fn text_skin() -> Self {
+        let hex = |v| Some(Color::hex(v));
+        let clear = Some(Color::TRANSPARENT);
+        Self {
+            bg_top: hex(0x121212),
+            bg_bottom: hex(0x121212),
+            bg_glow: clear,
+            wallpaper_opacity: Some(0.),
+            bg_overlay_opacity: Some(0.),
+            accent: hex(0x1db954),
+            text: hex(0xffffff),
+            muted: hex(0xb3b3b3),
+            faint: hex(0xb3b3b3),
+            ink: hex(0x121212),
+            button_bg: hex(0x121212),
+            button_hover_bg: hex(0x1a1a1a),
+            button_color: hex(0xb3b3b3),
+            button_border: hex(0x535353),
+            button_opacity: Some(1.),
+            button_active_bg: hex(0x1a1a1a),
+            button_active_color: hex(0xffffff),
+            play_bg: hex(0x121212),
+            play_color: hex(0x1ed760),
+            icon_color: hex(0xb3b3b3),
+            icon_hover_bg: hex(0x1a1a1a),
+            panel: hex(0x121212),
+            surface_bg: hex(0x121212),
+            surface_border: hex(0x535353),
+            surface_opacity: Some(1.),
+            ..Default::default()
+        }
+    }
     fn of(skin: Skin) -> Self {
         match skin {
             Skin::Glass => Self::default(),
             Skin::Spotify => Self::spotify(),
             Skin::Apple => Self::apple(),
+            Skin::Text => Self::text_skin(),
         }
     }
     /// On the way to another theme. What neither of them names stays as the usual glass has it.
@@ -243,16 +290,17 @@ impl CustomTheme {
                 ..b
             } };
         }
-        blend!(bg_top bg_bottom bg_glow accent text muted faint ink button_bg button_bg_bottom button_hover_bg
+        blend!(bg_top bg_bottom bg_glow accent accent_active banner border_active border_inactive header_color highlight text muted faint ink button_bg button_bg_bottom button_hover_bg
             button_color button_border button_active_bg button_active_bg_bottom button_active_color play_bg
             play_bg_bottom play_color icon_color icon_hover_bg panel surface_bg surface_bg_bottom surface_border)
     }
     /// These colors, and those of `base` where there are none.
     pub fn over(self, base: Self) -> Self {
+        let layout = if self.layout != LayoutMode::Default { self.layout } else { base.layout };
         macro_rules! merge {
-            ($($field:ident)*) => { Self { $($field: self.$field.or(base.$field)),* } };
+            ($($field:ident)*) => { Self { layout, $($field: self.$field.or(base.$field)),* } };
         }
-        merge!(bg_top bg_bottom bg_glow wallpaper_opacity bg_overlay_opacity accent text muted faint ink
+        merge!(bg_top bg_bottom bg_glow wallpaper_opacity bg_overlay_opacity accent accent_active banner border_active border_inactive header_color highlight text muted faint ink
             button_bg button_bg_bottom button_hover_bg button_color button_border button_opacity
             button_active_bg button_active_bg_bottom button_active_color play_bg play_bg_bottom play_color
             icon_color icon_hover_bg panel surface_bg surface_bg_bottom surface_border surface_opacity
@@ -283,14 +331,13 @@ pub fn active() -> CustomTheme {
 
 /// `own` colors over those of the version that is shown.
 pub fn resolve(own: CustomTheme) -> CustomTheme {
-    resolve_in(own, SKIN.get())
+    resolve_in(own, effective_skin())
 }
 
 pub fn resolve_in(own: CustomTheme, skin: Skin) -> CustomTheme {
-    let flat = skin == Skin::Spotify;
+    let flat = matches!(skin, Skin::Spotify | Skin::Text);
     let mut theme = own.over(CustomTheme::of(skin));
     if let Some(color) = own.surface_bg.filter(|_| flat) {
-        // The color is that of the panels. Cards on them stay as much apart from it as usual.
         let below = theme.bg_top.unwrap_or(Color::BLACK);
         let panel = below.lerp(Color { a: 1., ..color }, color.a);
         let light = 0.2126 * panel.r + 0.7152 * panel.g + 0.0722 * panel.b > 0.5;
@@ -302,6 +349,9 @@ pub fn resolve_in(own: CustomTheme, skin: Skin) -> CustomTheme {
         let side = |t: f32| Some(panel.lerp(if light { Color::BLACK } else { Color::WHITE }, t));
         theme.button_bg = own.button_bg.or(side(0.1));
         theme.button_hover_bg = own.button_hover_bg.or(side(0.17));
+        if skin == Skin::Text {
+            theme.button_color = own.button_color.or(theme.text);
+        }
     }
     theme
 }
@@ -314,7 +364,7 @@ pub const USUAL_BG: [Color; 2] = [Color::hex(0x4a3a82), Color::hex(0x161430)];
 fn over_theme(own: CustomTheme) -> CustomTheme {
     let theme = THEME.get();
     let all = own.over(theme);
-    if spotify() || apple() || own.has_custom_bg() || BACKDROP.get() && theme.has_custom_bg() {
+    if spotify() || apple() || text() || own.has_custom_bg() || BACKDROP.get() && theme.has_custom_bg() {
         return all;
     }
     if BACKDROP.get() {
@@ -382,14 +432,87 @@ pub fn set_colors(colors: ThemeColors) {
     refresh_active();
 }
 
-/// Whether the Spotify version of the interface is drawn.
-pub fn spotify() -> bool {
-    SKIN.get() == Skin::Spotify
+pub fn effective_skin() -> Skin {
+    if OWN.get().layout == LayoutMode::Text {
+        Skin::Text
+    } else {
+        SKIN.get()
+    }
 }
 
-/// Whether the Apple Music version of the interface is drawn.
+pub fn text() -> bool {
+    effective_skin() == Skin::Text
+}
+
+pub fn spotify() -> bool {
+    effective_skin() == Skin::Spotify
+}
+
 pub fn apple() -> bool {
-    SKIN.get() == Skin::Apple
+    effective_skin() == Skin::Apple
+}
+
+pub fn text_bg() -> Color {
+    let t = active();
+    t.bg_top.or(t.bg_bottom).unwrap_or(Color::hex(0x121212))
+}
+
+pub fn text_fg() -> Color {
+    active().text.unwrap_or(Color::WHITE)
+}
+
+pub fn text_muted() -> Color {
+    active().muted.unwrap_or(Color::hex(0xb3b3b3))
+}
+
+pub fn text_accent() -> Color {
+    active().accent.unwrap_or(Color::hex(0x1db954))
+}
+
+pub fn text_active_accent() -> Color {
+    let t = active();
+    t.accent_active.unwrap_or_else(|| {
+        if t.accent == Some(Color::hex(0x1db954)) {
+            Color::hex(0x1ed760)
+        } else {
+            t.accent.unwrap_or(Color::hex(0x1ed760))
+        }
+    })
+}
+
+pub fn text_banner() -> Color {
+    let t = active();
+    t.banner.or(t.accent_active).unwrap_or_else(text_active_accent)
+}
+
+pub fn text_border_inactive() -> Color {
+    let t = active();
+    t.border_inactive
+        .or(t.surface_border.filter(|c| c.a > 0.05))
+        .or(t.button_border.filter(|c| c.a > 0.05))
+        .unwrap_or(Color::hex(0x535353))
+}
+
+pub fn text_border_active() -> Color {
+    let t = active();
+    t.border_active
+        .or(t.accent_active)
+        .unwrap_or_else(text_active_accent)
+}
+
+pub fn text_header_color() -> Color {
+    active().header_color.unwrap_or_else(text_border_inactive)
+}
+
+pub fn text_highlight() -> Color {
+    let t = active();
+    t.highlight
+        .or(t.button_hover_bg.filter(|c| c.a > 0.05))
+        .unwrap_or(Color::hex(0x1a1a1a))
+}
+
+pub fn text_danger() -> Color {
+    Color::hex(0xe22134)
 }
 
 pub fn set_skin(skin: Skin) {
@@ -405,13 +528,35 @@ pub fn set_light(on: bool) {
 }
 
 pub fn apply_to_context(ctx: &mut Context, default_accent: Color) {
+    if text() {
+        ctx.text.set_monospace_mode(true);
+        ctx.theme.flat = Some(text_bg());
+        ctx.theme.flat_theme = true;
+        ctx.theme.focus_ring = true;
+        ctx.theme.accent = text_active_accent();
+        ctx.theme.control_corner = Corner::Radius(0.0);
+        ctx.theme.flat_bg = text_bg();
+        ctx.theme.flat_border = text_border_inactive();
+        ctx.theme.flat_active_border = text_border_active();
+        ctx.theme.flat_highlight = text_highlight();
+        ctx.theme.glass_tint = 0.0;
+        ctx.theme.thick.blur = 0.0;
+        ctx.theme.regular.blur = 0.0;
+        ctx.theme.body_size = 14.0;
+        ctx.theme.control_height = 30.0;
+        return;
+    }
+    ctx.text.set_monospace_mode(false);
+    ctx.theme.flat_theme = false;
+    ctx.theme.focus_ring = false;
+    ctx.theme.body_size = 15.0;
+    ctx.theme.control_height = 36.0;
     let t = active();
     ctx.theme.accent = t.accent.unwrap_or(default_accent);
     ctx.theme.control_corner = t.button_radius.map_or(Corner::Capsule, Corner::Radius);
     if let Some(tint) = t.glass_tint.or(t.glass_opacity) {
         ctx.theme.glass_tint = tint.clamp(0.0, 1.0);
     }
-    // Menus and dialogs of the Spotify version go with the panels of a theme.
     if t.panel.is_some_and(|c| c != PANEL) && ctx.theme.flat.is_some() {
         ctx.theme.flat = t.surface_bg.map(|c| Color { a: 1., ..c }.lerp(Color::WHITE, 0.03))
     }
@@ -1203,6 +1348,9 @@ fn apply_var(t: &mut CustomTheme, name: &str, val: &str) -> bool {
             }
         }
         _ => {
+            if apply_text_var(t, name, val) {
+                return true;
+            }
             if let (Some((_, field, least, most)), Some(v)) = (SIZES.iter().find(|s| s.0 == name), parse_px(val)) {
                 *field(t) = Some(v.clamp(*least, *most));
                 // Beyond that it is cut, and the author hears about it.
@@ -1211,6 +1359,35 @@ fn apply_var(t: &mut CustomTheme, name: &str, val: &str) -> bool {
         }
     }
     false
+}
+
+fn apply_text_var(t: &mut CustomTheme, name: &str, val: &str) -> bool {
+    if name == "--rustify-layout" {
+        let clean = val.trim().trim_matches(|c| c == '"' || c == '\'').to_ascii_lowercase();
+        return match clean.as_str() {
+            "text" => {
+                t.layout = LayoutMode::Text;
+                true
+            }
+            "default" => {
+                t.layout = LayoutMode::Default;
+                true
+            }
+            _ => {
+                t.layout = LayoutMode::Default;
+                false
+            }
+        };
+    }
+    match name {
+        "--accent-active" => parse_color(val).is_some_and(|c| { t.accent_active = Some(c); true }),
+        "--banner" | "--banner-color" => parse_color(val).is_some_and(|c| { t.banner = Some(c); true }),
+        "--border-active" => parse_color(val).is_some_and(|c| { t.border_active = Some(c); true }),
+        "--border-inactive" => parse_color(val).is_some_and(|c| { t.border_inactive = Some(c); true }),
+        "--header-color" | "--frame-title" => parse_color(val).is_some_and(|c| { t.header_color = Some(c); true }),
+        "--highlight" => parse_color(val).is_some_and(|c| { t.highlight = Some(c); true }),
+        _ => false,
+    }
 }
 
 fn apply_selector_prop(t: &mut CustomTheme, sel: &str, prop: &str, val: &str) -> bool {

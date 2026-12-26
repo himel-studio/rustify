@@ -133,6 +133,9 @@ impl Desk {
             if skin == Skin::Apple && !matches!(var, "--button-radius" | "--cover-radius" | "--cover-size" | "--cover-space") {
                 continue;
             }
+            if skin == Skin::Text && matches!(var, "--radius" | "--button-radius" | "--cover-radius") {
+                continue;
+            }
             let usual = usual[n].unwrap_or(least);
             let now = own[n].unwrap_or(usual);
             let Some(b) = self.setting(ui, tr(name)) else { continue };

@@ -330,6 +330,8 @@ impl Desk {
         };
         if user_data::OWN_NAME.is_some() {
             extra.skin.get_or_insert(Skin::Apple);
+        } else {
+            extra.skin.get_or_insert(Skin::Text);
         }
         let language_first = extra.language.is_none();
         if language_first {

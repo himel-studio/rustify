@@ -58,6 +58,7 @@ mod sparks;
 #[cfg(test)]
 mod smoke;
 mod spotify;
+mod text;
 mod themes;
 mod toolbar;
 mod transpose;
@@ -478,8 +479,7 @@ impl App for Rustify {
         // Spotify's 100 % is about a step smaller than the glass layout's usual size.
         let usual = match self.skin() {
             Some(Skin::Spotify) => USUAL * 0.9,
-            // As large as everything else on a Mac.
-            Some(Skin::Apple) => 1.,
+            Some(Skin::Apple) | Some(Skin::Text) => 1.,
             _ => USUAL,
         };
         usual
@@ -844,7 +844,7 @@ fn run_app() -> Result<(), String> {
         display: None,
         stored_zoom: stored.as_ref().map_or(0, |e| e.zoom),
         stored_reduce: stored.as_ref().is_some_and(|e| e.reduce),
-        stored_skin: stored.as_ref().and_then(|e| e.skin).or(user_data::OWN_NAME.map(|_| Skin::Apple)),
+        stored_skin: stored.as_ref().and_then(|e| e.skin).or(user_data::OWN_NAME.map(|_| Skin::Apple)).or(Some(Skin::Text)),
         mini: mini::MiniWindow::default(),
     };
     let size = std::env::var("RUSTIFY_WINDOW_SIZE")

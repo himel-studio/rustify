@@ -12,6 +12,40 @@ fn preview_dark(ui: &mut Ui, a: Rect, skin: Skin) {
     let line = Color::white(0.32);
     let mut p = ui.painter();
     match skin {
+        Skin::Text => {
+            let bg = Color::hex(0x121212);
+            let border = Color::hex(0x535353);
+            let green = Color::hex(0x1ed760);
+            let hl = Color::hex(0x1a1a1a);
+            p.fill(a, 0., bg);
+            let frame = |p: &mut rust_glass::paint::Painter<'_>, r: Rect, active: bool| {
+                p.fill(r, 0., bg);
+                p.stroke(r, 0., 1., if active { green } else { border });
+            };
+            frame(&mut p, at(3., 5., 22., 16.), false);
+            frame(&mut p, at(3., 23., 22., 24.), false);
+            frame(&mut p, at(27., 5., 70., 42.), true);
+            frame(&mut p, at(3., 49., 94., 9.), false);
+            for n in 0..4 {
+                p.fill(at(6., 8. + n as f32 * 3.2, 14., 1.2), 0., if n == 0 { green } else { line });
+            }
+            for n in 0..5 {
+                p.fill(at(6., 26. + n as f32 * 3.8, 3., 3.), 0., hl);
+                p.fill(at(10.5, 26.8 + n as f32 * 3.8, 12., 1.3), 0., Color::WHITE.fade(0.8));
+            }
+            p.fill(at(31., 9., 28., 3.2), 0., green);
+            for n in 0..4 {
+                let x = 31. + n as f32 * 16.;
+                p.fill(at(x, 16., 13., 13.), 0., hl);
+                p.stroke(at(x, 16., 13., 13.), 0., 1., border.fade(0.6));
+                p.fill(at(x, 31., 10., 1.3), 0., Color::WHITE.fade(0.85));
+                p.fill(at(x, 33.5, 8., 1.1), 0., line);
+            }
+            p.fill(at(6., 51., 4., 4.), 0., hl);
+            p.fill(at(12., 51.5, 16., 1.4), 0., Color::WHITE);
+            p.fill(at(6., 56., 42., 1.5), 0., green);
+            p.fill(at(48., 56., 46., 1.5), 0., hl);
+        }
         Skin::Spotify => {
             let panel = Color::hex(0x121212);
             p.fill(a, 6., Color::hex(0));
@@ -94,6 +128,7 @@ pub fn cards(ui: &mut Ui, a: Rect, on: Option<Skin>) -> Option<Skin> {
     for (n, (skin, name)) in Skin::ALL.into_iter().enumerate() {
         let b = sub(a, n as f32 * (w + 16.), 0., w, a.height());
         let what = match skin {
+            Skin::Text => tr("Flat monospace layout with titled 1px frames."),
             Skin::Spotify => tr("Looks like the desktop app. Lightest on the GPU."),
             Skin::Glass => tr("Blurred glass over the artwork."),
             Skin::Apple => tr("Looks like Music on a Mac."),
