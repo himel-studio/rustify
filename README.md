@@ -11,8 +11,10 @@
 </p>
 
 <p align="center">
-  <strong>An independent native Spotify client written in Rust — its own playback engine, catalog, and Liquid Glass UI.</strong>
+  <strong>An independent native Spotify client written in Rust — forked with the native Spicetify "Text" theme enabled by default on top of upstream Rustify 0.2.1+.</strong>
 </p>
+
+> **Spicetify Text Fork:** This fork ships the **Text** theme natively as a built-in Rust `Skin` (`Skin::Text`, enabled by default) alongside upstream's **Liquid Glass**, **Spotify**, and **Apple Music** themes. Switch themes anytime from **Themes**, pair **Text** with any gallery color theme (Dracula, Nord, Catppuccin, Gruvbox, Tokyo Night, etc.), or override with [`docs/text-classic.css`](docs/text-classic.css) (`--rustify-layout: text`) and isolated testing via `RUSTIFY_DATA_DIR` / `RUSTIFY_WINDOW_SIZE`.
 
 <p align="center">
   <a href="https://github.com/Davidonchik/rustify/releases/latest"><img src="https://img.shields.io/github/v/release/Davidonchik/rustify?style=flat-square&label=release" alt="Latest release"></a>

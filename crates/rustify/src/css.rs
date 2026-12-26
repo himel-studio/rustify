@@ -2240,4 +2240,65 @@ mod tests {
         set_active(CustomTheme::default());
         set_skin(skin);
     }
+
+    #[test]
+    fn text_skin_palette_and_legacy_layout_override() {
+        let _active = ACTIVE_THEME_LOCK
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        let prev_skin = SKIN.get();
+        set_colors(ThemeColors::default());
+        set_theme(CustomTheme::default(), false);
+        set_active(CustomTheme::default());
+
+        set_skin(Skin::Text);
+        assert!(text());
+        assert_eq!(text_bg(), Color::hex(0x121212));
+        assert_eq!(text_fg(), Color::WHITE);
+        assert_eq!(text_muted(), Color::hex(0xb3b3b3));
+        assert_eq!(text_accent(), Color::hex(0x1db954));
+        assert_eq!(text_active_accent(), Color::hex(0x1ed760));
+        assert_eq!(text_banner(), Color::hex(0x1ed760));
+        assert_eq!(text_border_inactive(), Color::hex(0x535353));
+        assert_eq!(text_border_active(), Color::hex(0x1ed760));
+        assert_eq!(text_highlight(), Color::hex(0x1a1a1a));
+
+        set_theme(CustomTheme { accent: Some(Color::hex(0xbd93f9)), ..Default::default() }, false);
+        assert_eq!(text_accent(), Color::hex(0xbd93f9));
+        assert_eq!(text_active_accent(), Color::hex(0xbd93f9));
+        assert_eq!(text_banner(), Color::hex(0xbd93f9));
+        assert_eq!(text_border_active(), Color::hex(0xbd93f9));
+        set_theme(CustomTheme::default(), false);
+
+        set_skin(Skin::Glass);
+        assert!(!text());
+        let (parsed, count) = parse_css_with_stats(":root { --rustify-layout: text; --banner: #ff5500; --highlight: #222222; }");
+        assert_eq!(parsed.layout, LayoutMode::Text);
+        assert_eq!(count, 3);
+        set_active(parsed);
+        assert!(text());
+        assert_eq!(effective_skin(), Skin::Text);
+        assert_eq!(text_banner(), Color::hex(0xff5500));
+        assert_eq!(text_highlight(), Color::hex(0x222222));
+
+        let mut ctx = Context::default();
+        apply_to_context(&mut ctx, ACCENT);
+        assert!(ctx.theme.flat_theme);
+        assert!(ctx.theme.focus_ring);
+        assert_eq!(ctx.theme.body_size, 14.0);
+        assert_eq!(ctx.theme.control_height, 30.0);
+        assert_eq!(ctx.theme.control_corner, Corner::Radius(0.0));
+
+        let (back, _) = parse_css_with_stats(":root { --rustify-layout: default; }");
+        assert_eq!(back.layout, LayoutMode::Default);
+        set_active(back);
+        assert!(!text());
+        apply_to_context(&mut ctx, ACCENT);
+        assert!(!ctx.theme.flat_theme);
+        assert_eq!(ctx.theme.body_size, 15.0);
+        assert_eq!(ctx.theme.control_height, 36.0);
+
+        set_active(CustomTheme::default());
+        set_skin(prev_skin);
+    }
 }
