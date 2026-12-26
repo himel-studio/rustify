@@ -351,6 +351,76 @@ impl Desk {
     pub fn progress(&mut self, ui: &mut Ui, a: Rect) {
         let duration = self.audio.duration_ms.max(1);
         let mut pos = displayed_progress(self.audio.position_ms, duration, self.v.seek);
+        if css::text() {
+            let bar_h = 16.;
+            let bar = rect(a.left(), (a.center().y - bar_h * 0.5).round(), a.width(), bar_h);
+            let hit_rect = Rect::from_center_size(a.center(), vec2(a.width(), a.height().max(22.)));
+            let id = ui.make_id("text-seek");
+            let r = ui.interact(id, hit_rect, Sense::Drag);
+            ui.focusable(id);
+            if let Some(n) = ui.access(id, rust_glass::accessibility::Role::Slider, hit_rect) {
+                n.label(tr("Seek"));
+            }
+            if r.hovered || r.held {
+                ui.ctx.cursor = rust_glass::context::Cursor::Pointer;
+            }
+            let mut key_seek = false;
+            if r.focused {
+                let step = (5_000. / duration as f32).clamp(0.01, 0.1);
+                if ui.ctx.input.take_key(Key::Right) {
+                    pos = (pos + step).clamp(0., 1.);
+                    key_seek = true;
+                } else if ui.ctx.input.take_key(Key::Left) {
+                    pos = (pos - step).clamp(0., 1.);
+                    key_seek = true;
+                }
+            }
+            if r.held {
+                if let Some(ptr) = r.pointer {
+                    pos = ((ptr.x - bar.left()) / bar.width().max(1.)).clamp(0., 1.);
+                }
+                self.v.seek = Some(pos);
+            }
+            if r.released || key_seek {
+                self.v.seek = None;
+                self.seek_active((duration as f32 * pos) as u64);
+            }
+            let elapsed_ms = (duration as f32 * pos) as u64;
+            let rem_ms = duration.saturating_sub(elapsed_ms);
+            let fill_w = (bar.width() * pos).clamp(0., bar.width());
+            let split_x = (bar.left() + fill_w).round();
+            let active_col = css::text_active_accent();
+            let bg_col = css::text_bg();
+            let mut p = ui.painter();
+            p.fill(bar, Corner::Radius(0.), css::text_highlight());
+            if fill_w > 0.5 {
+                p.fill(rect(bar.left(), bar.top(), fill_w, bar.height()), Corner::Radius(0.), active_col);
+            }
+            if r.hovered || r.held {
+                p.fill(rect((split_x - 1.).clamp(bar.left(), bar.right() - 2.), bar.top(), 2., bar.height()), Corner::Radius(0.), css::text_fg());
+            }
+            drop(p);
+
+            let stamp = format!("{} / -{}", format_ms(elapsed_ms), format_ms(rem_ms));
+            let style = TextStyle::new(13.5).weight(Weight::Regular);
+            let layout = ui.layout_text(&stamp, &style);
+            let tx = (bar.center().x - layout.size.x * 0.5).round();
+            let ty = (bar.center().y - layout.size.y * 0.5).round();
+            let old_clip = ui.clip;
+            let left_clip = old_clip.intersect(rect(bar.left(), bar.top(), (split_x - bar.left()).max(0.), bar.height()));
+            if left_clip.width() > 0.5 && left_clip.height() > 0.5 {
+                ui.clip = left_clip;
+                ui.painter().text(vec2(tx, ty), &layout, bg_col);
+            }
+            let right_clip = old_clip.intersect(rect(split_x, bar.top(), (bar.right() - split_x).max(0.), bar.height()));
+            if right_clip.width() > 0.5 && right_clip.height() > 0.5 {
+                ui.clip = right_clip;
+                ui.painter().text(vec2(tx, ty), &layout, active_col);
+            }
+            ui.clip = old_clip;
+            ui.focus_ring(id, bar, Corner::Radius(0.));
+            return;
+        }
         let pad = if duration >= 3600000 { 62. } else { 46. };
         let b = sub(a, pad, 0., a.width() - 2. * pad, 32.);
         let r = ui.in_rect("seek", b, |ui| {
@@ -474,6 +544,79 @@ impl Desk {
         } else {
             (Icon::Volume, tr("Mute  ·  M"))
         };
+        if css::text() {
+            let mute_rect = sub(a, 0., (a.height() - 28.) * 0.5, 28., 28.);
+            let mute = ui.add_enabled(!locked, |ui| icon(ui, "mute", mute_rect, speaker, label, false));
+            if mute {
+                self.mute();
+            }
+            if a.width() <= 54. {
+                return;
+            }
+            let b = sub(a, 32., (a.height() - 22.) * 0.5, (a.width() - 32.).max(18.), 22.);
+            let id = ui.make_id("text-vol");
+            let r = ui.interact(id, b, Sense::Drag);
+            ui.focusable(id);
+            if let Some(n) = ui.access(id, rust_glass::accessibility::Role::Slider, b) {
+                n.label(tr("Volume"));
+            }
+            if !locked && (r.hovered || r.held) {
+                ui.ctx.cursor = rust_glass::context::Cursor::Pointer;
+            }
+            let mut changed = false;
+            if !locked {
+                if r.held {
+                    if let Some(ptr) = r.pointer {
+                        let next = ((ptr.x - b.left()) / b.width().max(1.)).clamp(0., 1.);
+                        if (next - v).abs() > 0.001 {
+                            v = next;
+                            changed = true;
+                        }
+                    }
+                }
+                if r.focused {
+                    if ui.ctx.input.take_key(Key::Right) {
+                        v = (v + 0.05).clamp(0., 1.);
+                        changed = true;
+                    } else if ui.ctx.input.take_key(Key::Left) {
+                        v = (v - 0.05).clamp(0., 1.);
+                        changed = true;
+                    }
+                }
+                let wheel = ui.scroll_wheel(ui.make_id("volume-wheel"), b, false, true);
+                if wheel.y != 0.0 {
+                    let next = (v + wheel.y / 56.0 * 0.05).clamp(0.0, 1.0);
+                    if (next - v).abs() > 0.001 {
+                        v = next;
+                        changed = true;
+                    }
+                }
+            }
+            let fill_x = b.left() + b.width() * v;
+            let cy = b.center().y.round();
+            let dash: f32 = 4.;
+            let gap: f32 = 3.;
+            let filled = css::text_accent();
+            let unfilled = css::text_border_inactive().fade(0.55);
+            let mut p = ui.painter();
+            let mut x = b.left();
+            while x + 1. < b.right() {
+                let dw = dash.min(b.right() - x);
+                let col = if x + dw * 0.5 <= fill_x { filled } else { unfilled };
+                p.fill(rect(x, cy - 1., dw, 2.), Corner::Radius(0.), col);
+                x += dash + gap;
+            }
+            if !locked && (r.hovered || r.held) {
+                let hx = fill_x.clamp(b.left(), b.right() - 2.);
+                p.fill(rect(hx, cy - 6., 2., 12.), Corner::Radius(0.), css::text_fg());
+            }
+            drop(p);
+            ui.focus_ring(id, b, Corner::Radius(0.));
+            if changed {
+                self.change_volume(remote, v, ui.ctx.time);
+            }
+            return;
+        }
         let mute = ui.add_enabled(!locked, |ui| {
             icon(ui, "mute", sub(a, 0., 0., 34., 34.), speaker, label, false)
         });
@@ -1037,26 +1180,29 @@ impl Desk {
     }
     /// The column on the right: queue, lyrics, song details, devices, audio output.
     pub fn inspector(&mut self, ui: &mut Ui) {
-        ui.spacing = 12.;
+        let text_mode = css::text();
+        ui.spacing = if text_mode { 8. } else { 12. };
         let pane = self.v.last_pane;
-        let a = row(ui, 36.);
+        let a = row(ui, if text_mode { 32. } else { 36. });
         let tabs = [Pane::Queue, Pane::Lyrics, Pane::Details];
-        let w = a.width() - 44.;
+        let close_w = if text_mode { 28. } else { 34. };
+        let w = a.width() - close_w - 8.;
         if let Some(at) = tabs.iter().position(|p| *p == pane) {
             let mut n = at;
             let tab_labels = [tr("Queue|tab"), tr("Lyrics|tab"), tr("Details|tab")];
             let natural: f32 = tab_labels.iter().map(|l| ui.ctx.measure(l, 12.8, Weight::Semibold).x + 36.).sum();
             let scale = (w / natural.max(1.)).min(1.);
-            ui.in_rect("tabs", sub(a, 0., 1., w, 34.), |ui| {
+            let th = if text_mode { 28. } else { 34. };
+            ui.in_rect("tabs", sub(a, 0., (a.height() - th) * 0.5, w, th), |ui| {
                 ui.add(Segmented::new(&mut n, &tab_labels).width(w).scale(scale))
             });
             if n != at && self.v.pane != Pane::None {
                 self.v.pane = tabs[n]
             }
         } else {
-            text(ui, sub(a, 4., 0., w, 36.), if pane == Pane::Connect { tr("Devices") } else { tr("Audio output") }, 17., Weight::Bold, WHITE)
+            text(ui, sub(a, 4., 0., w, a.height()), if pane == Pane::Connect { tr("Devices") } else { tr("Audio output") }, if text_mode { 15. } else { 17. }, Weight::Bold, WHITE)
         }
-        if icon(ui, "close", sub(a, a.width() - 34., 1., 34., 34.), Icon::Close, tr("Close panel"), false) {
+        if icon(ui, "close", sub(a, a.width() - close_w, (a.height() - close_w) * 0.5, close_w, close_w), Icon::Close, tr("Close panel"), false) {
             self.v.pane = Pane::None
         }
         match pane {
@@ -1076,6 +1222,23 @@ impl Desk {
     /// much of the pointer is on it, and then come whether it is picked and whether it plays.
     #[allow(clippy::too_many_arguments)]
     pub fn queue_row(&mut self, ui: &mut Ui, id: Id, b: Rect, i: &RecentItem, explicit: bool, end: &str, h: f32, (picked, on): (bool, bool)) {
+        if css::text() {
+            if h > 0.01 {
+                ui.painter().fill(b, Corner::Radius(0.), css::text_highlight().fade(h));
+            }
+            let art = sub(b, 4., (b.height() - 26.) * 0.5, 26., 26.);
+            self.cover(ui, art, &i.art, false, Icon::Music);
+            let room = if end.is_empty() { 6. } else { 46. };
+            let title = if i.title.is_empty() { tr("Untitled") } else { item_title(&i.uri, &i.title) };
+            text(ui, sub(b, 36., 2., (b.width() - 36. - room).max(10.), 17.), title, 12.5, Weight::Semibold, WHITE);
+            let x = if explicit { 36. + explicit_badge(ui, sub(b, 36., 18., 17., 16.)) } else { 36. };
+            let by = sub(b, x, 18., (b.width() - x - room).max(10.), 16.);
+            text(ui, by, i18n::label(&strip_html(&i.subtitle)), 11.5, Weight::Regular, MUTED);
+            if !end.is_empty() {
+                right(ui, sub(b, b.width() - 44., 0., 40., b.height()), end, 12., Weight::Regular, MUTED);
+            }
+            return;
+        }
         let negative = if picked { ui.ctx.set_negative(false) } else { ui.ctx.negative() };
         let muted = if picked { Color::white(0.8) } else { MUTED };
         ui.painter().fill(b, if css::apple() { 8. } else { 12. }, if picked { apple::picked_color(self.v.apple.bright) } else { Color::white(0.085 * h) });
@@ -1156,7 +1319,8 @@ impl Desk {
         // The names of artists in the lines, which lie below what drags a line.
         let mut names: Vec<(String, Rect, ArtistRef)> = Vec::new();
         let (changed, responses) = ui.reorder_with_responses(id, entries, |ui, entry| {
-            let b = row(ui, if flat { sidebar::ROW_HEIGHT } else { 48. });
+            let row_h = if css::text() { 36. } else if flat { sidebar::ROW_HEIGHT } else { 48. };
+            let b = row(ui, row_h);
             if !b.intersects(&ui.clip) {
                 return;
             }

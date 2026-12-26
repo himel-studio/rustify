@@ -836,6 +836,59 @@ fn button(screen: Rect, n: usize) -> Rect {
 
 /// Title and window buttons. `native` leaves moving and resizing to the
 /// system.
+pub fn strip_text(ctx: &mut Context, maximized: bool, native: bool) -> Option<Action> {
+    let a = ctx.screen;
+    let id = Id::new("chrome-text");
+    let layer = ctx.layer(id, Order::Popup);
+    let mut ui = Ui::new(ctx, layer, id, a);
+    let mut action = if native {
+        None
+    } else {
+        frame(&mut ui, maximized, rect(0., 0., a.width() - CONTROLS, STRIP))
+    };
+    draw_text(
+        &mut ui,
+        rect(14., 5., 140., 24.),
+        "Rustify",
+        12.5,
+        Weight::Bold,
+        css::text_muted(),
+        false,
+    );
+    for (n, (ic, label, kind)) in [
+        (Icon::Minus, tr("Minimize window"), Action::Minimize),
+        (
+            Icon::Expand,
+            if maximized { tr("Restore window") } else { tr("Maximize window") },
+            Action::Maximize,
+        ),
+        (Icon::Close, tr("Close window"), Action::Close),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let b = rect(a.right() - 102. + n as f32 * 30., 4., 28., 24.);
+        let (r, h) = hit(&mut ui, n, b, label);
+        if h > 0.01 {
+            let bg = if kind == Action::Close {
+                css::text_danger().fade(0.85 * h)
+            } else {
+                css::text_highlight().fade(h)
+            };
+            ui.painter().fill(b, Corner::Radius(0.), bg);
+        }
+        let col = css::text_muted().lerp(css::text_fg(), h);
+        ui.painter().icon(b.center(), 12., ic, col);
+        if r.hovered {
+            tooltip(ui.ctx, r.id, r.rect, label);
+        }
+        if r.clicked() {
+            action = Some(kind);
+        }
+    }
+    action
+}
+
 pub fn strip(ctx: &mut Context, maximized: bool, native: bool) -> Option<Action> {
     let a = ctx.screen;
     let id = Id::new("chrome");
@@ -1025,12 +1078,24 @@ pub fn controls(ctx: &mut Context, w: &Window) {
     }
     #[cfg(windows)]
     {
-        let (b, k) = (if css::apple() { maximize_place(ctx) } else { button(ctx.screen, 1) }, ctx.pixels_per_point);
+        let (b, k) = (
+            if css::text() {
+                rect(ctx.screen.right() - 72., 4., 28., 24.)
+            } else if css::apple() {
+                maximize_place(ctx)
+            } else {
+                button(ctx.screen, 1)
+            },
+            ctx.pixels_per_point,
+        );
         let px = |v: f32| (v * k).round() as i32;
         *MAXIMIZE.lock().unwrap_or_else(|e| e.into_inner()) =
             RECT { left: px(b.left()), top: px(b.top()), right: px(b.right()), bottom: px(b.bottom()) };
     }
-    let action = if css::apple() {
+    let action = if css::text() {
+        LINE.set(None);
+        strip_text(ctx, w.is_maximized(), cfg!(windows))
+    } else if css::apple() {
         strip_apple(ctx, w.is_maximized(), cfg!(windows), w.has_focus())
     } else {
         LINE.set(None);

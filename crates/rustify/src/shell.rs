@@ -1191,20 +1191,21 @@ impl Desk {
             return self.search_list_apple(ctx);
         }
         const LINE: f32 = 52.;
+        let text_mode = css::text();
+        let line_h = if text_mode { 44. } else { LINE };
         let t = ctx.animate_bool(Id::new("recent-searches"), self.v.search_history_open, motion::tune(Move::Menus, Tuning::SNAP));
         if t <= 0.001 && !self.v.search_history_open {
             return;
         }
         let field = self.v.search_rect;
         let items = self.history_items();
-        let w = field.width().clamp(380., 560.);
-        let top = field.bottom() + 12.;
-        let tall = 32. + items.len().max(1) as f32 * LINE + 44. + 24.;
-        let x = (field.left() - 12.).clamp(self.look.gap, (ctx.screen.right() - w - self.look.gap).max(self.look.gap));
-        // It ends above the player and leaves some of the page in sight. The rest scrolls.
+        let w = field.width().clamp(360., 520.);
+        let top = field.bottom() + if text_mode { 8. } else { 12. };
+        let tall = 32. + items.len().max(1) as f32 * line_h + 44. + 24.;
+        let x = (field.left() - if text_mode { 0. } else { 12. }).clamp(self.look.gap, (ctx.screen.right() - w - self.look.gap).max(self.look.gap));
         let (all, bar) = (ctx.screen, self.v.floating[0]);
         let below = if bar.width() > 1. { bar.top().min(all.bottom()) } else { all.bottom() };
-        let most = (all.height() * 0.6).max(100. + 3. * LINE).min(below - top - self.look.gap);
+        let most = (all.height() * 0.6).max(100. + 3. * line_h).min(below - top - self.look.gap);
         let panel = rect(x, top, w, tall.min(most));
         let open = self.v.search_history_open;
         let mark = ctx.focus_mark();
@@ -1212,22 +1213,23 @@ impl Desk {
         let loading = self.v.history_loading;
         let (mut gone, mut clear, mut browse) = (None, false, false);
         let mut opened: Option<(RecentItem, Rect)> = None;
-        Panel::new("recent-searches", panel).material(ctx.theme.thick.over_text()).presence(t).order(Order::Window).padding(12.).corner(self.look.radius).show(ctx, |ui| {
+        let radius = self.look.radius;
+        let draw_body = |ui: &mut Ui| {
             ui.opacity *= t;
             ui.enabled = open;
             ui.spacing = 0.;
-            let a = row(ui, 32.);
-            text(ui, sub(a, 8., 0., a.width() - 16., 28.), tr("Recent searches"), 14., Weight::Semibold, MUTED);
+            let a = row(ui, if text_mode { 28. } else { 32. });
+            text(ui, sub(a, 6., 0., a.width() - 12., a.height()), tr("Recent searches"), if text_mode { 13.5 } else { 14. }, if text_mode { Weight::Bold } else { Weight::Semibold }, MUTED);
             if items.is_empty() {
-                let a = row(ui, LINE);
-                let l = clamp(ui, if loading { tr("Loading…") } else { tr("What you open from the search shows up here") }, 14., Weight::Regular, a.width() - 16., 2);
-                ui.painter().text(a.min + vec2(8., 5.), &l, MUTED)
+                let a = row(ui, line_h);
+                let l = clamp(ui, if loading { tr("Loading…") } else { tr("What you open from the search shows up here") }, if text_mode { 13. } else { 14. }, Weight::Regular, a.width() - 12., 2);
+                ui.painter().text(a.min + vec2(6., 5.), &l, MUTED)
             } else {
-                let h = ui.available_height() - 44.;
-                ScrollArea::new().id("recent").height(h).fade(4., 14.).show_rows(ui, LINE, items.len(), |ui, range| {
+                let h = ui.available_height() - 40.;
+                ScrollArea::new().id("recent").height(h).fade(4., 14.).show_rows(ui, line_h, items.len(), |ui, range| {
                     for i in range {
                         let item = &items[i];
-                        let b = row(ui, LINE);
+                        let b = row(ui, line_h);
                         let title = item_title(&item.uri, &item.title);
                         let (r, _) = hit(ui, ("recent", &item.uri), b, title);
                         rows.push(r.id);
@@ -1236,16 +1238,25 @@ impl Desk {
                             || ui.ctx.shows_focus(r.id)
                             || ui.ctx.shows_focus(forget);
                         let h = ui.ctx.animate_bool(r.id.with("inside"), inside, Tuning::SNAP);
-                        ui.painter().fill(b, 12., Color::white(0.08 * h));
+                        if text_mode {
+                            if h > 0.01 {
+                                ui.painter().fill(b, Corner::Radius(0.), css::text_highlight().fade(h));
+                            }
+                        } else {
+                            ui.painter().fill(b, 12., Color::white(0.08 * h));
+                        }
                         let person = item.uri.starts_with("spotify:user:");
                         let round = item.kind == EntityKind::Artist || person || item.uri.starts_with("spotify:author:");
-                        let art = sub(b, 6., 6., 40., 40.);
+                        let art_z = if text_mode { 32. } else { 40. };
+                        let art = sub(b, 6., (line_h - art_z) * 0.5, art_z, art_z);
                         self.cover(ui, art, &item.art, round, if person { Icon::User } else { Icon::Music });
-                        text(ui, sub(b, 58., 6., b.width() - 104., 22.), title, 14.5, Weight::Semibold, WHITE);
-                        text(ui, sub(b, 58., 28., b.width() - 104., 18.), &i18n::subtitle(&item.subtitle), 12.5, Weight::Regular, MUTED);
+                        let tx = if text_mode { 46. } else { 58. };
+                        let btn_z = if text_mode { 28. } else { 34. };
+                        text(ui, sub(b, tx, if text_mode { 4. } else { 6. }, b.width() - tx - btn_z - 12., 20.), title, if text_mode { 13.5 } else { 14.5 }, Weight::Semibold, WHITE);
+                        text(ui, sub(b, tx, if text_mode { 23. } else { 28. }, b.width() - tx - btn_z - 12., 17.), &i18n::subtitle(&item.subtitle), if text_mode { 12. } else { 12.5 }, Weight::Regular, MUTED);
                         let old = ui.opacity;
                         ui.opacity *= h;
-                        if icon(ui, ("forget", &item.uri), sub(b, b.width() - 42., 9., 34., 34.), Icon::Close, tr("Remove from recent searches"), false) {
+                        if icon(ui, ("forget", &item.uri), sub(b, b.width() - btn_z - 6., (line_h - btn_z) * 0.5, btn_z, btn_z), Icon::Close, tr("Remove from recent searches"), false) {
                             gone = Some(item.uri.clone())
                         } else if r.clicked() {
                             opened = Some((item.clone(), art))
@@ -1254,12 +1265,18 @@ impl Desk {
                     }
                 })
             }
-            let a = sub(ui.available(), 0., 8., ui.available_width(), 32.);
+            let bh = if text_mode { 28. } else { 32. };
+            let a = sub(ui.available(), 0., 8., ui.available_width(), bh);
             let w = button_width(ui, tr("Browse categories"), 13., 28., 142.);
             let clear_w = button_width(ui, tr("Clear"), 13., 28., 64.);
-            browse = chip(ui, "browse", sub(a, 6., 0., w, 32.), tr("Browse categories"), 13., false);
-            clear = !items.is_empty() && chip(ui, "clear", sub(a, w + 14., 0., clear_w, 32.), tr("Clear"), 13., false)
-        });
+            browse = chip(ui, "browse", sub(a, 6., 0., w, bh), tr("Browse categories"), 13., false);
+            clear = !items.is_empty() && chip(ui, "clear", sub(a, w + 14., 0., clear_w, bh), tr("Clear"), 13., false)
+        };
+        if text_mode {
+            text_frame(ctx, "recent-searches", panel, tr("Search"), Order::Window, 10., true, t, draw_body);
+        } else {
+            Panel::new("recent-searches", panel).material(ctx.theme.thick.over_text()).presence(t).order(Order::Window).padding(12.).corner(radius).show(ctx, draw_body);
+        }
         if let Some(id) = self.v.search_id.filter(|_| open) {
             // Tab and the arrows go on from the field to what it has opened.
             let inside = ctx.focus_after(mark, id);
@@ -1329,9 +1346,20 @@ impl Desk {
             Some(Page::Profile(p)) => p.avatar.clone(),
             _ => ImageSet::default(),
         };
-        self.cover(ui, a, &art, true, Icon::User);
         let on = self.route == Route::Settings;
-        ui.painter().stroke(a.expand(2.), Corner::Capsule, 1.5, Color::white(h * 0.8).lerp(accent_color(), on as u8 as f32));
+        if css::text() {
+            let border = css::text_border_inactive().lerp(css::text_border_active(), h.max(on as u8 as f32));
+            ui.painter().fill(a, Corner::Radius(0.), css::text_bg().lerp(css::text_highlight(), h));
+            if art.pick(a.width() as u32).is_some() {
+                self.cover(ui, a.shrink(1.), &art, false, Icon::User);
+            } else {
+                ui.painter().icon(a.center(), 16., Icon::User, css::text_muted().lerp(css::text_fg(), h));
+            }
+            ui.painter().stroke(a, Corner::Radius(0.), 1., border);
+        } else {
+            self.cover(ui, a, &art, true, Icon::User);
+            ui.painter().stroke(a.expand(2.), Corner::Capsule, 1.5, Color::white(h * 0.8).lerp(accent_color(), on as u8 as f32));
+        }
         if r.hovered {
             tooltip(ui.ctx, r.id, a, tr("Profile and settings"))
         }
