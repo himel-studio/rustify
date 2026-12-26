@@ -8,7 +8,7 @@ use crate::color::Color;
 use crate::context::{Context, Cursor, Id, Order, Response, Sense};
 use crate::geometry::{Rect, Vec2, vec2};
 use crate::icon::Icon;
-use crate::material::Glass;
+use crate::material::{Corner, Glass};
 use crate::text::{TextLayout, TextStyle, Weight};
 use crate::ui::{Ui, Widget};
 use crate::widgets::popup::{GAP, PAD, PopupFrom, popup, popup_at, popup_cover, popup_presence, popup_progress, popup_shown, widest};
@@ -96,8 +96,14 @@ impl Widget for MenuItem<'_> {
         if r.hovered {
             ui.ctx.cursor = Cursor::Pointer;
         }
+        let flat_theme = ui.ctx.theme.flat_theme;
+        let flat_hl = ui.ctx.theme.flat_highlight;
         let mut p = ui.painter();
-        p.fill(r.rect, 14.0, fill.fade(h));
+        if flat_theme {
+            p.fill(r.rect, Corner::Radius(0.0), flat_hl.fade(h));
+        } else {
+            p.fill(r.rect, 14.0, fill.fade(h));
+        }
         let cy = r.rect.center().y;
         let mut x = r.rect.min.x + 12.0;
         if let Some(i) = self.icon {
@@ -212,12 +218,20 @@ impl<'a> MenuButton<'a> {
         let gel = PressEffect::update(ui.ctx, &r, 1.0);
         let fade = 1.0 - popup_presence(t);
         let mut s = ui.surface;
-        let corner = ui.ctx.theme.control_corner;
-        // The glass of the button becomes the menu: while the menu is shown
-        // the popup draws it, starting from the shape and look of the button.
-        // A button drawn as a fill on glass is lifted into the glass of the
-        // menu as it sets off, and comes back as the menu lands.
-        let from = if ui.surface.is_glass() {
+        let flat_theme = ui.ctx.theme.flat_theme;
+        let corner = if flat_theme { Corner::Radius(0.0) } else { ui.ctx.theme.control_corner };
+        let from = if flat_theme {
+            let bg = ui.ctx.theme.flat_bg.lerp(ui.ctx.theme.flat_highlight, gel.hover);
+            let border = ui.ctx.theme.flat_border.lerp(
+                ui.ctx.theme.flat_active_border,
+                if open { 1.0 } else { gel.hover * 0.6 },
+            );
+            let mut p = ui.painter();
+            p.fill(gel.rect, Corner::Radius(0.0), bg.fade(fade));
+            p.stroke(gel.rect, Corner::Radius(0.0), 1.0, border.fade(fade));
+            s = crate::theme::Surface::Content { dark: true };
+            PopupFrom::Fill { rect: gel.rect, corner: Corner::Radius(0.0) }
+        } else if ui.surface.is_glass() {
             let c = s.fill_color();
             let lifted = 1.0 - popup_cover(ui.ctx, r.id);
             ui.painter().fill(gel.rect, corner, c.fade(lifted * (1.0 + 0.5 * gel.hover)));

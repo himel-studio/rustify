@@ -292,10 +292,13 @@ impl ScrollArea {
         }
         let off = [s.axes[0].offset.value, s.axes[1].offset.value];
 
+        let flat_theme = ui.ctx.theme.flat_theme;
         let (old_clip, old_mask) = (ui.clip, ui.mask);
-        // Room for shadows and for glass that swells under a press, on the
-        // sides that do not scroll.
-        let room = vec2(if self.x { 0.0 } else { 30.0 }, if self.y { 0.0 } else { 30.0 });
+        let room = if flat_theme {
+            Vec2::ZERO
+        } else {
+            vec2(if self.x { 0.0 } else { 30.0 }, if self.y { 0.0 } else { 30.0 })
+        };
         let sides = view.expand2(room);
         ui.clip = ui.clip.intersect(sides);
         let edge = |o: f32, m: f32| (o / 24.0).clamp(0.0, 1.0) * (m > 0.5) as u32 as f32;
@@ -305,7 +308,7 @@ impl ScrollArea {
             top: self.fade.top * edge(off[1], max[1]),
             bottom: self.fade.bottom * edge(max[1] - off[1], max[1]),
         };
-        if self.fade.left + self.fade.right + self.fade.top + self.fade.bottom > 0.0 {
+        if !flat_theme && self.fade.left + self.fade.right + self.fade.top + self.fade.bottom > 0.0 {
             ui.mask = ui.painter().add_mask(sides, 0.0, false, feather);
         }
         // A vertical area centers a column narrower than itself.
@@ -424,19 +427,24 @@ impl ScrollArea {
             ui.ctx.request_repaint_after(std::time::Duration::from_secs_f64(left.max(0.001)));
         }
         let dark = ui.surface.darkness();
+        let flat_border = ui.ctx.theme.flat_border;
         let base = Color::black(0.38).lerp(Color::white(0.30), dark);
         let lit = Color::black(0.55).lerp(Color::white(0.52), dark);
-        let alpha = s.bar.value;
+        let alpha = if flat_theme { s.bar.value.max(0.45) } else { s.bar.value };
         for (a, bar_id, hot, start, len) in bars {
             let glow = ui.ctx.animate_bool(bar_id.with("glow"), hot, Tuning::SNAP);
-            let bw = 7.2;
-            let i = self.bar_inset;
+            let bw = if flat_theme { 2.0 + 4.0 * glow } else { 7.2 };
+            let i = if flat_theme { 3.0 } else { self.bar_inset };
             let r = if a == 1 {
                 Rect { min: vec2(view.max.x - i - bw, start), max: vec2(view.max.x - i, start + len) }
             } else {
                 Rect { min: vec2(start, view.max.y - i - bw), max: vec2(start + len, view.max.y - i) }
             };
-            ui.painter().fill(r, Corner::Capsule, base.lerp(lit, glow).fade(alpha));
+            if flat_theme {
+                ui.painter().fill(r, Corner::Radius(0.0), flat_border.fade(alpha));
+            } else {
+                ui.painter().fill(r, Corner::Capsule, base.lerp(lit, glow).fade(alpha));
+            }
         }
         ui.ctx.set(id, s);
         out

@@ -92,6 +92,25 @@ impl Widget for Toggle<'_> {
         store_thumb(ui.ctx, id, d);
 
         let t = ((d.pos.value - x0) / (x1 - x0)).clamp(0.0, 1.0);
+        if ui.ctx.theme.flat_theme {
+            let bg = ui.ctx.theme.flat_bg;
+            let border = ui.ctx.theme.flat_border;
+            let active = ui.ctx.theme.flat_active_border;
+            let tc = ui.surface.text_color();
+            let mut p = ui.painter();
+            if let Some(l) = &text {
+                p.text(vec2(rect.min.x, rect.center().y - l.size.y * 0.5), l, tc);
+            }
+            p.fill(track, Corner::Radius(0.0), bg.lerp(active.fade(0.22), t));
+            p.stroke(track, Corner::Radius(0.0), 1.0, border.lerp(active, t));
+            let kw = (track.width() * 0.44).max(12.0);
+            let kh = (track.height() - 6.0).max(8.0);
+            let kx = track.min.x + 3.0 + (track.width() - kw - 6.0) * t;
+            let knob_r = Rect::from_min_size(vec2(kx, track.min.y + 3.0), vec2(kw, kh));
+            p.fill(knob_r, Corner::Radius(0.0), Color::hex(0xb3b3b3).lerp(active, t));
+            ui.focus_ring(id, track, Corner::Radius(0.0));
+            return r;
+        }
         let off = ui.surface.strong_fill_color();
         // A white knob would be lost on white.
         let knob = ui.surface.thumb_color();

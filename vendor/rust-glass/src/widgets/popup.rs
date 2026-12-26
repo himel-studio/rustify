@@ -1,6 +1,7 @@
 //! Popups and tooltips. A popup grows out of the control that opened it.
 
 use crate::animation::{POINTS, Spring, SpringRect, Tuning};
+use crate::color::Color;
 use crate::context::{Context, Id, Order, Response, Sense};
 use crate::geometry::{Rect, Vec2, lerp, smoothstep, vec2};
 use crate::input::Key;
@@ -292,19 +293,31 @@ impl Bubble {
         // The content comes with the glass, and goes with it.
         s.show = if open { s.show.max(smoothstep(0.30, 0.85, t)) } else { s.show.min(smoothstep(0.08, 0.60, way)) };
         ctx.set(key, s);
+        let flat_theme = ctx.theme.flat_theme;
         let opacity = if s.formed > 0.0 { s.cover / s.formed } else { 0.0 };
         let (from_material, lent) = match from {
             PopupFrom::Glass { material, darkness, glow, .. } => (material, Some((darkness, glow))),
             _ => (ctx.theme.regular, None),
         };
-        let mut g = Glass::new(shape, corner, from_material.lerp(&ctx.theme.thick.over_text(), k)).presence(s.formed).opacity(opacity);
-        let mut a = ctx.prepare_glass(key, &mut g, false);
-        if let Some((darkness, glow)) = lent {
-            a.darkness = lerp(darkness, a.darkness, k);
-            g.darkness = a.darkness;
-            g.glow = glow;
-        }
-        ctx.painter(layer, Rect::EVERYTHING).glass(&g);
+        let (corner, surface) = if flat_theme {
+            let presence = s.formed * opacity;
+            let bg = ctx.theme.flat_bg.fade(presence);
+            let border = ctx.theme.flat_active_border.fade(presence);
+            let mut p = ctx.painter(layer, Rect::EVERYTHING);
+            p.fill(shape, Corner::Radius(0.0), bg);
+            p.stroke(shape, Corner::Radius(0.0), 1.0, border);
+            (Corner::Radius(0.0), crate::theme::Surface::Content { dark: true })
+        } else {
+            let mut g = Glass::new(shape, corner, from_material.lerp(&ctx.theme.thick.over_text(), k)).presence(s.formed).opacity(opacity);
+            let mut a = ctx.prepare_glass(key, &mut g, false);
+            if let Some((darkness, glow)) = lent {
+                a.darkness = lerp(darkness, a.darkness, k);
+                g.darkness = a.darkness;
+                g.glow = glow;
+            }
+            ctx.painter(layer, Rect::EVERYTHING).glass(&g);
+            (corner, a.surface())
+        };
 
         // Content is laid out at full size and revealed as the bubble opens,
         // inside the rounded shape of the bubble.
@@ -320,7 +333,7 @@ impl Bubble {
             ui.clip = clip;
             ui.mask = mask;
             ui.opacity = s.show;
-            ui.surface = a.surface();
+            ui.surface = surface;
             let ghost = ui.ctx.ghost;
             ui.ctx.ghost |= !open;
             f(&mut ui);
@@ -330,9 +343,11 @@ impl Bubble {
         // content comes into focus as it opens. There is no blur at either end,
         // so the label of the control is sharp in the first frame and again in
         // the frame the control takes its glass back.
-        let t = if open { t } else { way };
-        let blur = BLUR_WHILE_FORMING * smoothstep(0.0, 0.25, t) * (1.0 - smoothstep(0.30, 0.95, t));
-        forming_blur(&mut ctx.painter(layer, Rect::EVERYTHING), shape.shrink(1.0), inside, blur, s.cover);
+        if !flat_theme {
+            let t = if open { t } else { way };
+            let blur = BLUR_WHILE_FORMING * smoothstep(0.0, 0.25, t) * (1.0 - smoothstep(0.30, 0.95, t));
+            forming_blur(&mut ctx.painter(layer, Rect::EVERYTHING), shape.shrink(1.0), inside, blur, s.cover);
+        }
         Some(shape)
     }
 }
@@ -437,6 +452,15 @@ pub fn tooltip(ctx: &mut Context, id: Id, anchor: Rect, text: &str) {
     let e = smoothstep(0.0, 1.0, t);
     let r = r.scale_from_center(0.9 + 0.1 * e, 0.9 + 0.1 * e);
     let layer = ctx.layer(Id::new("tooltip"), Order::Tooltip);
+    if ctx.theme.flat_theme {
+        let bg = ctx.theme.flat_bg.fade(e);
+        let border = ctx.theme.flat_active_border.fade(e);
+        let mut p = ctx.painter(layer, Rect::EVERYTHING);
+        p.fill(r, Corner::Radius(0.0), bg);
+        p.stroke(r, Corner::Radius(0.0), 1.0, border);
+        p.text_centered(r, &l, Color::WHITE.fade(e), 1.0);
+        return;
+    }
     let mut g = Glass::new(r, Corner::Capsule, ctx.theme.thick).presence(e);
     g.material.shadow_radius = 14.0;
     g.material.shadow_y = 5.0;

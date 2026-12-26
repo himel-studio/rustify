@@ -33,6 +33,11 @@ pub struct Theme {
     /// Paints glass as plain surfaces of this color. Nothing is captured or blurred then, so the
     /// renderer keeps no backdrops in memory.
     pub flat: Option<Color>,
+    pub flat_theme: bool,
+    pub flat_bg: Color,
+    pub flat_border: Color,
+    pub flat_active_border: Color,
+    pub flat_highlight: Color,
     /// Replaces bouncy springs with short, calm ones and turns off stretching.
     pub reduce_motion: bool,
     /// Strengthens outlines and edges.
@@ -78,6 +83,11 @@ impl Default for Theme {
             adaptive: true,
             reduce_transparency: false,
             flat: None,
+            flat_theme: false,
+            flat_bg: Color::hex(0x121212),
+            flat_border: Color::hex(0x535353),
+            flat_active_border: Color::hex(0x1ed760),
+            flat_highlight: Color::hex(0x1a1a1a),
             reduce_motion: false,
             increase_contrast: false,
             regular: Material::REGULAR,

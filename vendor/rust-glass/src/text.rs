@@ -443,6 +443,7 @@ pub struct TextEngine {
     pub title_cyrillic: String,
     /// Family name of the monospace font.
     pub mono: String,
+    mono_mode: bool,
     /// The interface font has every weight, as the system font of macOS does. Otherwise it is
     /// taken to have only a regular and a bold one.
     all_weights: bool,
@@ -492,7 +493,15 @@ impl TextEngine {
         .unwrap_or_else(|| "sans-serif".into());
         let mono = pick(
             &db,
-            &["SF Mono", "Cascadia Mono", "Consolas", "JetBrains Mono", "Menlo", "DejaVu Sans Mono"],
+            &[
+                "JetBrains Mono",
+                "SF Mono",
+                "Cascadia Mono",
+                "Consolas",
+                "Menlo",
+                "DejaVu Sans Mono",
+                "Ubuntu Sans Mono",
+            ],
         )
         .unwrap_or_else(|| "monospace".into());
         let mut fonts = FontSystem::new_with_locale_and_db("en-US".into(), db);
@@ -511,6 +520,7 @@ impl TextEngine {
             sans_cyrillic: String::new(),
             title_cyrillic: String::new(),
             mono,
+            mono_mode: false,
             all_weights: false,
             others: HashMap::new(),
             frame: 0,
@@ -577,6 +587,15 @@ impl TextEngine {
         self.sans_cyrillic = sans_cyrillic.into();
         self.title_cyrillic = title_cyrillic.into();
         self.all_weights = false;
+        self.others.clear();
+        self.layouts.clear();
+    }
+
+    pub fn set_monospace_mode(&mut self, enabled: bool) {
+        if self.mono_mode == enabled {
+            return;
+        }
+        self.mono_mode = enabled;
         self.others.clear();
         self.layouts.clear();
     }
@@ -692,33 +711,39 @@ impl TextEngine {
     fn shape(&mut self, text: &str, st: &TextStyle) -> TextLayout {
         let ppp = self.ppp;
         let px = st.size * ppp;
-        let line_h = (px * 1.28 * st.leading).round();
-        let display = !st.mono
+        let line_factor = if self.mono_mode { 1.22 } else { 1.28 };
+        let line_h = (px * line_factor * st.leading).round();
+        let display = !self.mono_mode
+            && !st.mono
             && st.size >= 19.0
             && matches!(st.weight, Weight::Bold | Weight::Black)
             && !self.title.is_empty();
-        let family = if st.mono {
+        let family = if self.mono_mode || st.mono {
             self.mono.clone()
         } else if display {
             self.title.clone()
         } else {
             self.sans.clone()
         };
-        let weight = match st.weight {
-            Weight::Black if self.all_weights => 800,
-            w if self.all_weights => w.value(),
-            Weight::Medium => 400,
-            Weight::Semibold => 700,
-            Weight::Black if display => 800,
-            Weight::Black => 700,
-            w => w.value(),
+        let weight = if self.mono_mode {
+            if st.weight == Weight::Regular { 500 } else { st.weight.value() }
+        } else {
+            match st.weight {
+                Weight::Black if self.all_weights => 800,
+                w if self.all_weights => w.value(),
+                Weight::Medium => 400,
+                Weight::Semibold => 700,
+                Weight::Black if display => 800,
+                Weight::Black => 700,
+                w => w.value(),
+            }
         };
         let mut attrs = Attrs::new().family(Family::Name(&family)).weight(CtWeight(weight));
         if display && st.weight == Weight::Black && !self.all_weights {
             // Spotify's large display headings use tighter tracking.
             attrs = attrs.letter_spacing(-0.04);
         }
-        let cyrillic = if st.mono {
+        let cyrillic = if self.mono_mode || st.mono {
             ""
         } else if display {
             &self.title_cyrillic
@@ -726,7 +751,7 @@ impl TextEngine {
             &self.sans_cyrillic
         };
         let cyrillic = cyrillic.to_string();
-        let plain = st.mono || text.chars().all(|c| (c as u32) < 0x0370);
+        let plain = (!self.mono_mode && st.mono) || text.chars().all(|c| (c as u32) < 0x0370);
         let parts = if plain { Vec::new() } else { parts(text, self.fonts.locale()) };
         let parts: Vec<_> = parts
             .into_iter()

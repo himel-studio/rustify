@@ -231,7 +231,12 @@ impl Widget for TextEdit<'_> {
         if r.hovered {
             ui.ctx.cursor = Cursor::Text;
         }
-        let corner = self.corner.map_or(if multi { Corner::Radius(16.0) } else { ui.ctx.theme.control_corner }, Corner::Radius);
+        let flat_theme = ui.ctx.theme.flat_theme;
+        let corner = if flat_theme {
+            Corner::Radius(0.0)
+        } else {
+            self.corner.map_or(if multi { Corner::Radius(16.0) } else { ui.ctx.theme.control_corner }, Corner::Radius)
+        };
         let mut left = 14.0;
         if self.icon.is_some() {
             left += 22.0;
@@ -475,6 +480,13 @@ impl Widget for TextEdit<'_> {
         let accent = ui.ctx.theme.accent;
         let mut s = ui.surface;
         if self.plain {
+        } else if flat_theme {
+            let bg = ui.ctx.theme.flat_bg;
+            let border = ui.ctx.theme.flat_border.lerp(ui.ctx.theme.flat_active_border, f.max(hov * 0.4));
+            let mut p = ui.painter();
+            p.fill(r.rect, Corner::Radius(0.0), bg);
+            p.stroke(r.rect, Corner::Radius(0.0), 1.0, border);
+            s = crate::theme::Surface::Content { dark: true };
         } else if ui.surface.is_glass() {
             if !self.bare {
                 let c = s.fill_color();
@@ -564,7 +576,7 @@ impl Widget for TextEdit<'_> {
             p.fill(cr.shrink(1.5), Corner::Capsule, bg);
             p.icon(c, 12.0, Icon::Close, fg);
         }
-        if ui.ctx.theme.focus_ring && f > 0.01 {
+        if !flat_theme && ui.ctx.theme.focus_ring && f > 0.01 {
             ui.painter().stroke(r.rect.expand(2.0), corner, 2.0, accent.alpha(0.55 * f.clamp(0.0, 1.0)));
         }
         let role = if self.password {
