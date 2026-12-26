@@ -21,6 +21,12 @@ use std::time::Duration;
 pub const OWN_NAME: Option<&str> = option_env!("RUSTIFY_OWN_NAME");
 
 pub fn data_dir() -> PathBuf {
+    if let Ok(dir) = std::env::var("RUSTIFY_DATA_DIR") {
+        let trimmed = dir.trim();
+        if !trimmed.is_empty() {
+            return PathBuf::from(trimmed);
+        }
+    }
     #[cfg(windows)]
     {
         let local = std::env::var("LOCALAPPDATA").unwrap_or_else(|_| ".".into());

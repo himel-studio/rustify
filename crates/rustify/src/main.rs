@@ -847,6 +847,15 @@ fn run_app() -> Result<(), String> {
         stored_skin: stored.as_ref().and_then(|e| e.skin).or(user_data::OWN_NAME.map(|_| Skin::Apple)),
         mini: mini::MiniWindow::default(),
     };
+    let size = std::env::var("RUSTIFY_WINDOW_SIZE")
+        .ok()
+        .and_then(|raw| {
+            let (w, h) = raw.split_once('x').or_else(|| raw.split_once('X'))?;
+            let w: f32 = w.trim().parse().ok()?;
+            let h: f32 = h.trim().parse().ok()?;
+            Some((w.clamp(MIN_SIZE.0, 3840.), h.clamp(MIN_SIZE.1, 2160.)))
+        })
+        .unwrap_or((1340. * USUAL, 844. * USUAL));
     let result = run(
         Options {
             #[cfg(windows)]
@@ -854,7 +863,7 @@ fn run_app() -> Result<(), String> {
             title: user_data::OWN_NAME.unwrap_or(tr("Rustify")).into(),
             app_id: APP_ID.into(),
             icon: Some(icons::chosen().picture(64)),
-            size: (1340. * USUAL, 844. * USUAL),
+            size,
             min_size: MIN_SIZE,
             ..Default::default()
         },
