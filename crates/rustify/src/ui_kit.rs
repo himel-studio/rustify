@@ -792,7 +792,11 @@ pub fn text_frame<R>(
     let title_col = css::text_header_color()
         .lerp(css::text_border_active(), active_t)
         .fade(presence);
-    ctx.painter(layer, Rect::EVERYTHING).fill(rect, Corner::Radius(0.), bg);
+    if order == Order::Content {
+        ctx.background().fill(rect, Corner::Radius(0.), bg);
+    } else {
+        ctx.painter(layer, Rect::EVERYTHING).fill(rect, Corner::Radius(0.), bg);
+    }
     let out = {
         let mut ui = Ui::new(ctx, layer, fid, rect.shrink(pad));
         ui.clip = rect.shrink(1.);
