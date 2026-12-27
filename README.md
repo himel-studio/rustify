@@ -17,7 +17,7 @@
 > **Spicetify Text Fork:** This fork ships the **Text** theme natively as a built-in Rust `Skin` (`Skin::Text`, enabled by default) alongside upstream's **Liquid Glass**, **Spotify**, and **Apple Music** themes. Switch themes anytime from **Themes**, pair **Text** with any gallery color theme (Dracula, Nord, Catppuccin, Gruvbox, Tokyo Night, etc.), or override with [`docs/text-classic.css`](docs/text-classic.css) (`--rustify-layout: text`) and isolated testing via `RUSTIFY_DATA_DIR` / `RUSTIFY_WINDOW_SIZE`.
 
 <p align="center">
-  <a href="https://github.com/himelmaj/rustify/releases/latest"><img src="https://img.shields.io/github/v/release/himelmaj/rustify?style=flat-square&label=release" alt="Latest release"></a>
+  <a href="https://github.com/himel-studio/rustify/releases/latest"><img src="https://img.shields.io/github/v/release/himel-studio/rustify?style=flat-square&label=release" alt="Latest release"></a>
   <img src="https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20macOS-5A67D8?style=flat-square" alt="Platforms: Windows, Linux, macOS">
   <img src="https://img.shields.io/badge/Rust-2021-000000?style=flat-square&logo=rust&logoColor=white" alt="Rust 2021">
   <a href="LICENSE"><img src="https://img.shields.io/github/license/Davidonchik/rustify?style=flat-square" alt="MIT license"></a>
@@ -82,7 +82,7 @@ Rustify is not affiliated with Spotify AB. Playback, login, catalog, caching, an
       <img src="docs/downloads/windows.svg" width="60" alt=""><br>
       <strong>Windows</strong><br>
       <sub>Text native · Windows x64</sub><br><br>
-      <a href="https://github.com/himelmaj/rustify/releases/download/v0.2.1-text-native/Rustify.exe"><img src="docs/downloads/download.svg" width="154" alt="Download Rustify with Text native for Windows"></a>
+      <a href="https://github.com/himel-studio/rustify/releases/download/v0.2.1-text-native/Rustify.exe"><img src="docs/downloads/download.svg" width="154" alt="Download Rustify with Text native for Windows"></a>
       <br><br>
       <a href="#windows-installation">How to install</a><br>
       <a href="https://github.com/Davidonchik/rustify/releases/download/v0.2.1/Rustify-0.2.1-windows-x86_64-Setup.exe">Upstream installer</a>
@@ -111,7 +111,7 @@ Rustify is not affiliated with Spotify AB. Playback, login, catalog, caching, an
 
 <p align="center">
   <a href="https://github.com/Davidonchik/rustify/releases/tag/v0.2.1">Rustify 0.2.1</a>
-  &nbsp;·&nbsp; <a href="https://github.com/himelmaj/rustify/releases/download/v0.2.1-text-native/Rustify.exe">Windows portable (Text native)</a>
+  &nbsp;·&nbsp; <a href="https://github.com/himel-studio/rustify/releases/download/v0.2.1-text-native/Rustify.exe">Windows portable (Text native)</a>
   &nbsp;·&nbsp; <a href="https://github.com/Davidonchik/rustify/releases/download/v0.2.1/Rustify-0.2.1-windows-x86_64.exe">Upstream Windows portable</a>
   &nbsp;·&nbsp; <a href="https://github.com/Davidonchik/rustify/releases/download/v0.2.1/Rustify-0.2.1-macos-universal.zip">macOS ZIP</a>
   &nbsp;·&nbsp; <a href="https://github.com/Davidonchik/rustify/releases/download/v0.2.1/rustify-0.2.1-linux-x86_64.tar.gz">Linux tar.gz</a>
