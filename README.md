@@ -81,10 +81,11 @@ Rustify is not affiliated with Spotify AB. Playback, login, catalog, caching, an
       <br>
       <img src="docs/downloads/windows.svg" width="60" alt=""><br>
       <strong>Windows</strong><br>
-      <sub>x64 · Setup</sub><br><br>
-      <a href="https://github.com/Davidonchik/rustify/releases/download/v0.2.1/Rustify-0.2.1-windows-x86_64-Setup.exe"><img src="docs/downloads/download.svg" width="154" alt="Download Rustify for Windows"></a>
+      <sub>Text native · Windows x64</sub><br><br>
+      <a href="https://github.com/himelmaj/rustify/releases/download/v0.2.1-text-native/Rustify.exe"><img src="docs/downloads/download.svg" width="154" alt="Download Rustify with Text native for Windows"></a>
       <br><br>
-      <a href="#windows-installation">How to install</a>
+      <a href="#windows-installation">How to install</a><br>
+      <a href="https://github.com/Davidonchik/rustify/releases/download/v0.2.1/Rustify-0.2.1-windows-x86_64-Setup.exe">Upstream installer</a>
     </td>
     <td align="center" valign="top" width="30%">
       <br>
@@ -110,7 +111,8 @@ Rustify is not affiliated with Spotify AB. Playback, login, catalog, caching, an
 
 <p align="center">
   <a href="https://github.com/Davidonchik/rustify/releases/tag/v0.2.1">Rustify 0.2.1</a>
-  &nbsp;·&nbsp; <a href="https://github.com/Davidonchik/rustify/releases/download/v0.2.1/Rustify-0.2.1-windows-x86_64.exe">Windows portable</a>
+  &nbsp;·&nbsp; <a href="https://github.com/himelmaj/rustify/releases/download/v0.2.1-text-native/Rustify.exe">Windows portable (Text native)</a>
+  &nbsp;·&nbsp; <a href="https://github.com/Davidonchik/rustify/releases/download/v0.2.1/Rustify-0.2.1-windows-x86_64.exe">Upstream Windows portable</a>
   &nbsp;·&nbsp; <a href="https://github.com/Davidonchik/rustify/releases/download/v0.2.1/Rustify-0.2.1-macos-universal.zip">macOS ZIP</a>
   &nbsp;·&nbsp; <a href="https://github.com/Davidonchik/rustify/releases/download/v0.2.1/rustify-0.2.1-linux-x86_64.tar.gz">Linux tar.gz</a>
   &nbsp;·&nbsp; <a href="https://github.com/Davidonchik/rustify/releases/download/v0.2.1/SHA256SUMS.txt">SHA-256 checksums</a>
