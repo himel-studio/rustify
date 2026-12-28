@@ -986,5 +986,13 @@
  "Check your connection and try again.": "تحقق من اتصالك وحاول مرة أخرى.",
  "No listening activity": "لا يوجد نشاط استماع",
  "What the people you follow play on Spotify shows here.": "ما يشغّله على Spotify الأشخاص الذين تتابعهم يظهر هنا.",
- "now": "الآن"
+ "now": "الآن",
+ "Nav": "التنقل",
+ "Main": "الرئيسي",
+ "Sidebar": "الجانبي",
+ "Modal": "نافذة",
+ "Terminal-style monospace layout with 1px titled frames.": "تخطيط أحادي المسافة بأسلوب الطرفية مع إطارات بعناوين وسماكة 1px.",
+ "ASCII banner on Home": "شعار ASCII في الرئيسية",
+ "Cover art in player": "الغلاف في المشغل",
+ "Covers in headers and track lists": "الأغلفة في الترويسات وقوائم الأغاني"
 }

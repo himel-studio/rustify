@@ -983,5 +983,13 @@
  "Check your connection and try again.": "Vérifiez votre connexion et réessayez.",
  "No listening activity": "Aucune activité d'écoute",
  "What the people you follow play on Spotify shows here.": "Ce que les personnes que vous suivez écoutent sur Spotify s'affiche ici.",
- "now": "à l'instant"
+ "now": "à l'instant",
+ "Nav": "Nav",
+ "Main": "Principal",
+ "Sidebar": "Panneau",
+ "Modal": "Fenêtre",
+ "Terminal-style monospace layout with 1px titled frames.": "Disposition à chasse fixe style terminal avec cadres titrés de 1 px.",
+ "ASCII banner on Home": "Bannière ASCII sur l'Accueil",
+ "Cover art in player": "Pochette dans le lecteur",
+ "Covers in headers and track lists": "Pochettes dans les en-têtes et listes"
 }

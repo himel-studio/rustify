@@ -986,5 +986,13 @@
  "Check your connection and try again.": "Semak sambungan anda dan cuba lagi.",
  "No listening activity": "Tiada aktiviti mendengar",
  "What the people you follow play on Spotify shows here.": "Apa yang dimainkan di Spotify oleh orang yang anda ikuti akan dipaparkan di sini.",
- "now": "baru sahaja"
+ "now": "baru sahaja",
+ "Nav": "Nav",
+ "Main": "Utama",
+ "Sidebar": "Bar sisi",
+ "Modal": "Dialog",
+ "Terminal-style monospace layout with 1px titled frames.": "Tataletak monospace gaya terminal dengan bingkai bertajuk 1px.",
+ "ASCII banner on Home": "Sepanduk ASCII di Laman Utama",
+ "Cover art in player": "Seni kulit dalam pemain",
+ "Covers in headers and track lists": "Seni kulit dalam pengepala dan senarai trek"
 }

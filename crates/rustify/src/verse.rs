@@ -100,6 +100,9 @@ fn dots(ui: &mut Ui, at: Vec2, size: f32, part: f32, shown: f32, dim: Color, sti
 
 /// A quiet switch below the lyrics.
 fn chip(ui: &mut Ui, key: &str, a: Rect, label: &str, on: bool) -> bool {
+    if css::text() {
+        return pill(ui, key, a, label, None, on);
+    }
     let (r, h) = hit(ui, key, a, label);
     let t = ui.ctx.animate_bool(r.id.with("on"), on, Tuning::SNAP).clamp(0., 1.);
     let gel = PressEffect::update(ui.ctx, &r, 1.);
@@ -135,7 +138,7 @@ impl Desk {
         let chips = [(furigana, tr("Furigana"), &mut self.extra.no_furigana, false), (latin, tr("Romanization"), &mut self.extra.lyric_latin, true)];
         let chips: Vec<_> = chips.into_iter().filter(|c| c.0).map(|c| (c.1, ui.ctx.measure(c.1, 12., Weight::Semibold).x + 20., c.2, c.3)).collect();
         let taken = chips.iter().map(|c| c.1 + 6.).sum::<f32>();
-        let (size, color) = if flat { (13., Color::white(0.7)) } else { (12., MUTED) };
+        let (size, color) = if css::text() { (12., MUTED) } else if flat { (13., Color::white(0.7)) } else { (12., MUTED) };
         let wide = (ui.ctx.measure(provider, size, Weight::Medium).x + 2.).min((a.width() - taken - 12.).max(0.));
         let mut x = if flat { 6. } else { (a.width() - wide - taken) * 0.5 };
         text(ui, sub(a, x, 0., wide, a.height()), provider, size, Weight::Medium, color);
@@ -200,13 +203,13 @@ impl Desk {
         let wide_id = ui.make_id(("verse-width", big, card.is_some()));
         let laid_width = ui.ctx.try_get::<f32>(wide_id).filter(|w| (w - width).abs() < 1.).unwrap_or(width);
         ui.ctx.set(wide_id, laid_width);
-        // Left aligned on the color of the cover, and what is sung stays white.
+        let text_mode = css::text();
         let flat = big && css::spotify();
-        // Large and on the left, everything but the line that is sung faint.
         let music = big && css::apple();
-        // Black text needs a cover that is bright enough, and the big player is dark at the bottom.
         let dark = self.v.expanded || css::see_through() || self.cover_color(Some((&song.art, song.color))).luma() < 0.36;
-        let size = if flat {
+        let size = if text_mode {
+            if big { 18. } else { 14. }
+        } else if flat {
             (laid_width * 0.034).clamp(24., 48.)
         } else if music {
             (laid_width * 0.062).clamp(26., 46.)
@@ -217,20 +220,20 @@ impl Desk {
         } else {
             20.
         } * [0.85, 1., 1.16][self.extra.lyric_size.min(2)];
-        let centered = big && !flat && !music;
-        // How far down the line that is sung stands.
+        let centered = big && !flat && !music && !text_mode;
         let full = a.height() - if card.is_some() { 0. } else { 34. };
         let panel = css::apple() && !big;
         let focus = if card.is_some() { 0.5 } else if music { 0.36 } else if panel { 0.3 } else { 0.5 };
-        let wrap = laid_width * if big { 0.83 } else { 0.90 };
-        let style = TextStyle::new(size).weight(Weight::Bold).wrap(wrap).align(if centered {
+        let gutter_w = if text_mode { ui.ctx.measure(">> ", size, Weight::Regular).x } else { 0. };
+        let wrap = if text_mode { (laid_width - gutter_w - 12.).max(40.) } else { laid_width * if big { 0.83 } else { 0.90 } };
+        let style = TextStyle::new(size).weight(if text_mode { Weight::Regular } else { Weight::Bold }).wrap(wrap).align(if centered {
             TextAlign::Center
         } else if l.is_rtl {
             TextAlign::Right
         } else {
             TextAlign::Left
         });
-        let small_style = TextStyle { size: size * 0.72, weight: Weight::Semibold, ..style };
+        let small_style = TextStyle { size: size * 0.72, weight: if text_mode { Weight::Regular } else { Weight::Semibold }, ..style };
         let b = rect(a.center().x - width * 0.5, a.top(), width, full);
         let paper = card.map(|_| self.cover_color(Some((&song.art, song.color))).lerp(Color::WHITE, 0.72));
         let done = ui.in_rect(("verse", &song.uri, big, card.is_some()), b, |ui| {
@@ -332,7 +335,9 @@ impl Desk {
                     }
                     let distance = ((r.center().y - b.center().y) / b.height()).abs();
                     let shade = |sung: bool, h: f32| {
-                        if !synced {
+                        if text_mode {
+                            text_color().fade(if !synced { 1. } else if sung { 0.7 } else { 0.3 }).lerp(text_color(), h * 0.3)
+                        } else if !synced {
                             WHITE
                         } else if css::apple() {
                             Color::white((0.36 - distance * 0.34).clamp(0.12, 0.36) + 0.2 * h)
@@ -354,7 +359,7 @@ impl Desk {
                         } else if l.is_rtl {
                             b.right() - 8.
                         } else {
-                            b.left() + 6.
+                            b.left() + 6. + gutter_w
                         },
                         r.center().y,
                     );
@@ -362,7 +367,7 @@ impl Desk {
                         if lit > 0.02 {
                             let side = if centered { 0. } else if l.is_rtl { -0.6 } else { 0.6 };
                             let part = now.saturating_sub(line.from) as f32 / (line.until - line.from).max(1) as f32;
-                            dots(ui, origin + vec2(side * size, 0.), size, part, lit, shade(false, 0.), self.extra.reduce);
+                            dots(ui, origin + vec2(side * size, 0.), size, part, lit, shade(false, 0.), self.extra.reduce || text_mode);
                             if on {
                                 wake(if self.extra.reduce { 100 } else { 0 })
                             }
@@ -392,6 +397,8 @@ impl Desk {
                         let shade = |sung: bool, h: f32| {
                             if let Some(paper) = paper {
                                 paper.fade(if sung { 0.4 } else if synced && active.is_some() { 0.9 } else { 1. }).lerp(WHITE, h * 0.5)
+                            } else if text_mode {
+                                text_color().fade(if !synced { 1. } else if sung { 0.7 } else { 0.3 }).lerp(text_color(), h * 0.3)
                             } else if !synced {
                                 WHITE
                             } else if css::apple() {
@@ -410,11 +417,15 @@ impl Desk {
                         let origin = vec2(origin.x, vr.center().y);
                         let left = |x: &TextLayout| origin.x - x.size.x * if centered { 0.5 } else if l.is_rtl { 1. } else { 0. };
                         let at = vec2(left(&main), vr.center().y - height * 0.5);
-                        let scale = 1. + if self.extra.reduce { 0. } else { lit * if flat { 0.07 } else if big { 0.12 } else { 0.065 } };
+                        let scale = if text_mode { 1. } else { 1. + if self.extra.reduce { 0. } else { lit * if flat { 0.07 } else if big { 0.12 } else { 0.065 } } };
                         let dim = shade(active.is_some_and(|x| n < x), h);
-                        let bright = dim.lerp(WHITE, if on { 1. } else { lit.max(if flat { 0. } else { h * 0.5 }) });
+                        let bright = if text_mode {
+                            if !synced || on { text_color() } else { dim }
+                        } else {
+                            dim.lerp(WHITE, if on { 1. } else { lit.max(if flat { 0. } else { h * 0.5 }) })
+                        };
                         // The last letters settle while the next line begins.
-                        if synced && mode != LyricMode::Line && (on || lit > 0.01) {
+                        if !text_mode && synced && mode != LyricMode::Line && (on || lit > 0.01) {
                             let mut looks = looks(vwords, text, &main, now, l.is_rtl, mode == LyricMode::Word);
                             if !on {
                                 for l in &mut looks {
@@ -441,9 +452,14 @@ impl Desk {
                             for (_, _, to, kana) in &ruby {
                                 ui.painter().text_scaled(at + *to, kana, bright, scale, origin)
                             }
+                            if text_mode && on && j == i {
+                                let marker = ui.layout_text(">> ", &TextStyle::new(size).weight(Weight::Regular));
+                                ui.painter().text(vec2(b.left() + 6., at.y), &marker, text_color());
+                            }
                         }
                         if let Some(l) = &latin {
-                            ui.painter().text_scaled(vec2(left(l), at.y + base), l, dim.lerp(WHITE, lit).fade(0.72), scale, origin)
+                            let lc = if text_mode { bright.fade(0.72) } else { dim.lerp(WHITE, lit).fade(0.72) };
+                            ui.painter().text_scaled(vec2(left(l), at.y + base), l, lc, scale, origin)
                         }
                     }
                 }
@@ -461,7 +477,7 @@ impl Desk {
         if card.is_some() {
             return;
         }
-        self.verse_foot(ui, rect(b.left(), a.top() + full + 6., width, 26.), l, flat || css::apple())
+        self.verse_foot(ui, rect(b.left(), a.top() + full + 6., width, 26.), l, flat || css::apple() || text_mode)
     }
 }
 

@@ -621,6 +621,9 @@ impl MiniArtwork {
 }
 
 fn artwork_radius(a: Rect) -> f32 {
+    if css::text() {
+        return 0.;
+    }
     (a.width().min(a.height()) * 0.18).min(MINI_CORNER).max(0.)
 }
 
@@ -654,12 +657,13 @@ fn play_button(ui:&mut Ui,r:Rect,playing:bool,enabled:bool)->bool {
 fn marker_button(ui:&mut Ui,key:&str,r:Rect,label:&str,symbol:&str,enabled:bool,selected:bool)->bool {
     ui.add_enabled(enabled,|ui| {
         let (hit,hover)=hit(ui,key,r,label);
+        let rc = if css::text() { 0. } else { 7. };
         let mut p=ui.painter();
         if selected {
-            p.fill(r,7.,mini_accent().fade(0.17));
-            p.stroke(r,7.,1.,mini_accent().fade(0.7));
+            p.fill(r,rc,mini_accent().fade(0.17));
+            p.stroke(r,rc,1.,mini_accent().fade(0.7));
         } else if hover>0.001 {
-            p.fill(r,7.,Color::white(0.10*hover));
+            p.fill(r,rc,Color::white(0.10*hover));
         }
         center(ui,r,symbol,11.,Weight::Bold,if selected {mini_accent()} else {MUTED});
         hit.clicked()
@@ -674,7 +678,12 @@ fn mini_lyrics_panel(ui:&mut Ui,a:Rect,snapshot:&Snapshot)->Option<MiniAction>{
     use crate::sung::{look_of, looks, rest, rows as sung_rows};
     use rust_glass::{accessibility::Role,widgets::scroll::{scroll_to,set_scroll_offset}};
     use std::rc::Rc;
-    surface(ui,a,16.,0.22);
+    if css::text() {
+        ui.painter().fill(a, 0., text::bg());
+        ui.painter().stroke(a, 0., 1., text::border_inactive());
+    } else {
+        surface(ui,a,16.,0.22);
+    }
     text(ui,sub(a,10.,3.,a.width()-20.,25.),tr("Lyrics"),13.,Weight::Bold,WHITE);
     let b=sub(a,10.,33.,a.width()-20.,(a.height()-42.).max(1.));
     let page=snapshot.lyrics.page.as_ref();
@@ -833,7 +842,7 @@ fn remote_lyrics_route(uri: &str) -> Option<Route> {
 /// only from an enabled widget; the adapter rechecks the current restrictions.
 fn mini_background(ctx: &mut Context, glow: ImageId, wall: Option<ImageId>, tint: u32) {
     background_bleed(ctx, glow, glow_color(tint), 64.);
-    if css::spotify() {
+    if css::spotify() || css::text() {
         return;
     }
     let Some(wall) = wall else { return };
@@ -893,8 +902,9 @@ pub fn draw(
             ui.painter().gradient(shade,0.,Color::black(0.48),Color::black(0.94),vec2(0.,1.));
             ui.mask=previous_mask;
             let mut p=ui.painter();
-            p.fill(l.restore,Corner::Capsule,Color::black(0.52));
-            p.fill(l.lyrics,Corner::Capsule,Color::black(0.52));
+            let badge_corner = if css::text() { Corner::Radius(0.) } else { Corner::Capsule };
+            p.fill(l.restore,badge_corner,Color::black(0.52));
+            p.fill(l.lyrics,badge_corner,Color::black(0.52));
         } else {
             let previous_mask=ui.mask;
             ui.mask=ui.painter().add_mask(art,radius,false,rust_glass::paint::Feather::default());

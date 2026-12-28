@@ -986,5 +986,13 @@
  "Check your connection and try again.": "請檢查網路連線，然後再試一次。",
  "No listening activity": "沒有收聽動態",
  "What the people you follow play on Spotify shows here.": "你追蹤的人在 Spotify 上播放的內容會顯示在這裡。",
- "now": "剛剛"
+ "now": "剛剛",
+ "Nav": "導覽",
+ "Main": "主區",
+ "Sidebar": "側欄",
+ "Modal": "彈窗",
+ "Terminal-style monospace layout with 1px titled frames.": "附帶 1px 標題邊框的終端機風格等寬配置。",
+ "ASCII banner on Home": "首頁顯示 ASCII 橫幅",
+ "Cover art in player": "播放器中顯示封面",
+ "Covers in headers and track lists": "標題和歌曲清單中顯示封面"
 }

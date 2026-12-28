@@ -986,5 +986,13 @@
  "Check your connection and try again.": "โปรดตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง",
  "No listening activity": "ไม่มีกิจกรรมการฟัง",
  "What the people you follow play on Spotify shows here.": "สิ่งที่คนที่คุณติดตามเล่นบน Spotify จะแสดงที่นี่",
- "now": "ตอนนี้"
+ "now": "ตอนนี้",
+ "Nav": "นำทาง",
+ "Main": "หลัก",
+ "Sidebar": "แถบข้าง",
+ "Modal": "หน้าต่าง",
+ "Terminal-style monospace layout with 1px titled frames.": "เลย์เอาต์ฟอนต์ความกว้างคงที่สไตล์เทอร์มินัลพร้อมกรอบมีชื่อขนาด 1px",
+ "ASCII banner on Home": "แบนเนอร์ ASCII ในหน้าแรก",
+ "Cover art in player": "ภาพปกในเครื่องเล่น",
+ "Covers in headers and track lists": "ภาพปกในส่วนหัวและรายการแทร็ก"
 }

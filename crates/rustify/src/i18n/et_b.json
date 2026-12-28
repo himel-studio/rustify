@@ -986,5 +986,13 @@
  "Check your connection and try again.": "Kontrolli ühendust ja proovi uuesti.",
  "No listening activity": "Kuulamistegevust pole",
  "What the people you follow play on Spotify shows here.": "Siin kuvatakse, mida sinu jälgitavad inimesed Spotifys kuulavad.",
- "now": "praegu"
+ "now": "praegu",
+ "Nav": "Nav",
+ "Main": "Põhiala",
+ "Sidebar": "Külgriba",
+ "Modal": "Dialoog",
+ "Terminal-style monospace layout with 1px titled frames.": "Terminalistiilis püsisammuga paigutus 1px pealkirjastatud raamidega.",
+ "ASCII banner on Home": "ASCII-bänner Avalehel",
+ "Cover art in player": "Kaanepilt pleieris",
+ "Covers in headers and track lists": "Kaanepildid päistes ja loonimekirjades"
 }

@@ -110,7 +110,7 @@ impl Desk {
                 self.v.fullscreen = false
             }
             // The bar that has it otherwise is gone by now.
-            if t > 0.5 && !css::spotify() && !self.v.fullscreen {
+            if t > 0.5 && !css::spotify() && !css::text() && !self.v.fullscreen {
                 self.dj_button(ui, sub(a, a.width() - 40., 0., 40., 40.))
             }
             let (label, uri) = (self.audio.context_label.clone(), self.audio.context_uri.clone());
@@ -191,8 +191,11 @@ impl Desk {
         let video = self.extra.canvas && !self.movie.frames.is_empty() && self.audio.now_playing.as_ref().is_some_and(|t| t.uri == self.movie.uri);
         if video {
             let clip = Rect::from_center_size(a.center(), vec2(a.height() * worker::VW as f32 / worker::VH as f32, a.height()));
-            ui.painter().shadow(clip, 30., 25., Color::black(0.48));
-            self.movie.draw(ui, clip, 30., self.audio.is_playing())
+            let corner = if css::text() { 0. } else { 30. };
+            if !css::text() {
+                ui.painter().shadow(clip, 30., 25., Color::black(0.48));
+            }
+            self.movie.draw(ui, clip, corner, self.audio.is_playing())
         } else {
             self.now_cover(ui, a)
         }
@@ -310,7 +313,7 @@ impl Desk {
                 ui.space(4.);
                 let b = row(ui, 56.);
                 let (r, h) = hit(ui, "next", b, &item.track.title);
-                ui.painter().fill(b, 12., Color::white(0.08 * h));
+                ui.painter().fill(b, if css::text() { 0. } else { 12. }, if css::text() { text::highlight().fade(h) } else { Color::white(0.08 * h) });
                 self.cover(ui, sub(b, 4., 4., 48., 48.), &item.track.art, false, Icon::Music);
                 text(ui, sub(b, 64., 7., w - 72., 22.), &item.track.title, 14., Weight::Semibold, WHITE);
                 let artist_x = if item.track.explicit {
@@ -338,7 +341,7 @@ impl Desk {
         let below = ui.ctx.measure(&p.name, 16., Weight::Semibold).x + 1. > w - 76. - follow;
         let b = row(ui, if below { 92. } else { 56. });
         let pic = sub(b, 0., 0., 56., 56.);
-        self.cover(ui, pic, &p.art, true, Icon::User);
+        self.cover(ui, pic, &p.art, !css::text(), Icon::User);
         let name = sub(b, 68., 5., if below { w - 68. } else { w - 76. - follow }, 22.);
         let (open, menu) = link_text_ex(ui, "artist", name, &p.name, 16., Weight::Semibold, WHITE);
         if open {
@@ -368,7 +371,7 @@ impl Desk {
     }
     pub fn people(&mut self, ui: &mut Ui, song: &Track) {
         let a = row(ui, 32.);
-        text(ui, a, tr("Credits"), if css::spotify() { 16. } else { section_size() }, Weight::Bold, WHITE);
+        text(ui, a, tr("Credits"), if css::spotify() || css::text() { 16. } else { section_size() }, Weight::Bold, WHITE);
         for (n, a) in song.artists.iter().enumerate() {
             let b = row(ui, 44.);
             let name = sub(b, 0., 4., b.width(), 20.);

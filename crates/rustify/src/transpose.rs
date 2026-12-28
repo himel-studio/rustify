@@ -230,7 +230,7 @@ impl Desk {
             text(ui, sub(a, 0., 0., a.width() - 60., 40.), tr("For all songs"), 14., Weight::Medium, WHITE);
             let r = ui.in_rect("all", sub(a, a.width() - 52., 6., 52., 28.), |ui| {
                 ui.enabled &= shift != 0;
-                ui.add(Toggle::new(&mut all).scale(0.86).tint(accent_color()))
+                ui_kit::theme_toggle(ui, "all", &mut all, Some(accent_color()))
             });
             ui.ctx.access_label(r.id, tr("For all songs"))
         });

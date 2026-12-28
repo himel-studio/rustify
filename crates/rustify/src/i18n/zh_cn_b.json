@@ -986,5 +986,13 @@
  "Check your connection and try again.": "请检查网络连接，然后重试。",
  "No listening activity": "暂无收听动态",
  "What the people you follow play on Spotify shows here.": "你关注的人在 Spotify 上播放的内容会显示在这里。",
- "now": "刚刚"
+ "now": "刚刚",
+ "Nav": "导航",
+ "Main": "主区",
+ "Sidebar": "侧栏",
+ "Modal": "弹窗",
+ "Terminal-style monospace layout with 1px titled frames.": "带 1px 标题边框的终端风格等宽布局。",
+ "ASCII banner on Home": "首页显示 ASCII 横幅",
+ "Cover art in player": "播放器中显示封面",
+ "Covers in headers and track lists": "标题和歌曲列表中显示封面"
 }

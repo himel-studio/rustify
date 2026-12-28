@@ -986,5 +986,13 @@
  "Check your connection and try again.": "Έλεγξε τη σύνδεσή σου και δοκίμασε ξανά.",
  "No listening activity": "Καμία δραστηριότητα ακρόασης",
  "What the people you follow play on Spotify shows here.": "Εδώ εμφανίζεται τι ακούν στο Spotify τα άτομα που ακολουθείς.",
- "now": "τώρα"
+ "now": "τώρα",
+ "Nav": "Πλοήγηση",
+ "Main": "Κύριο",
+ "Sidebar": "Πλαϊνή",
+ "Modal": "Παράθυρο",
+ "Terminal-style monospace layout with 1px titled frames.": "Διάταξη σταθερού πλάτους τύπου τερματικού με πλαίσια 1px με τίτλο.",
+ "ASCII banner on Home": "Banner ASCII στην Αρχική",
+ "Cover art in player": "Εξώφυλλο στον player",
+ "Covers in headers and track lists": "Εξώφυλλα σε κεφαλίδες και λίστες κομματιών"
 }

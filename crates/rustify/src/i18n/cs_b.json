@@ -986,5 +986,13 @@
  "Check your connection and try again.": "Zkontroluj připojení a zkus to znovu.",
  "No listening activity": "Žádná aktivita poslechu",
  "What the people you follow play on Spotify shows here.": "Tady se zobrazí, co na Spotify poslouchají lidé, které sleduješ.",
- "now": "teď"
+ "now": "teď",
+ "Nav": "Navigace",
+ "Main": "Hlavní",
+ "Sidebar": "Panel",
+ "Modal": "Okno",
+ "Terminal-style monospace layout with 1px titled frames.": "Neproporcionální rozvržení ve stylu terminálu s rámečky o šířce 1px s popisky.",
+ "ASCII banner on Home": "ASCII banner na Domů",
+ "Cover art in player": "Obal v přehrávači",
+ "Covers in headers and track lists": "Obaly v záhlavích a seznamech skladeb"
 }

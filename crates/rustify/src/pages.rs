@@ -184,7 +184,7 @@ fn fallback(c: &Card) -> Icon {
 }
 /// How a card rises below the pointer in Liquid Glass. The other themes only light it up or darken it.
 fn raised(ui: &Ui, h: f32) -> Vec2 {
-    let still = css::spotify() || css::apple() || ui.ctx.theme.reduce_motion;
+    let still = css::spotify() || css::apple() || css::text() || ui.ctx.theme.reduce_motion;
     vec2(0., if still { 0. } else { -4. * h })
 }
 
@@ -428,6 +428,8 @@ impl Desk {
             } else {
                 spotify::page_column(area.width())
             }
+        } else if css::text() && !search {
+            (area.width() - 40.).max(120.)
         } else {
             0.
         };
@@ -460,7 +462,7 @@ impl Desk {
             }
             let outer = ui.clip;
             scroll.show(ui, |ui| {
-                ui.spacing = 10.;
+                ui.spacing = if css::text() { 8. } else { 10. };
                 if css::apple() {
                     // The scroll area ends a little before the edges that the shelves reach.
                     (ui.clip.min.x, ui.clip.max.x) = (outer.left(), outer.right())
@@ -538,7 +540,7 @@ impl Desk {
         self.head(ui, &h, order.as_deref());
         ui.space(if css::apple() { 20. } else { 12. });
         // A playlist has its description in the head there.
-        let told = css::spotify() && matches!(p, Page::List(_));
+        let told = (css::spotify() || css::text()) && matches!(p, Page::List(_));
         if !h.text.is_empty() && !told {
             if css::apple() {
                 self.about_apple(ui, h.rows.uri, &h.text)
@@ -756,6 +758,10 @@ impl Desk {
         if css::apple() {
             return apple::hero_slot(body, inset);
         }
+        if css::text() {
+            let z = (body.width() * 0.16).clamp(112., 140.);
+            return rect(body.left(), body.top() + inset, z, z);
+        }
         Self::hero_slot_in(body, inset, css::spotify())
     }
     fn hero_slot_in(body: Rect, inset: f32, spotify_skin: bool) -> Rect {
@@ -792,6 +798,9 @@ impl Desk {
     }
     /// Cover, name, facts and actions within the height of the cover.
     fn head(&mut self, ui: &mut Ui, h: &Head, order: Option<&[usize]>) {
+        if css::text() {
+            return self.head_text(ui, h, order);
+        }
         if css::spotify() {
             return self.spotify_head(ui, h, order);
         }
@@ -1226,6 +1235,9 @@ impl Desk {
     // ----- home, recents, people -----
 
     fn home(&mut self, ui: &mut Ui, route: &Route, id: &str, p: Option<&Page>) {
+        if css::text() {
+            return self.home_text(ui, route, id, p);
+        }
         if css::apple() {
             return self.home_apple(ui, route, p);
         }
@@ -1381,7 +1393,7 @@ impl Desk {
             return;
         }
         // In Liquid Glass they are glass as the order above them, and stand apart from it.
-        let glass = !css::apple() && !css::spotify();
+        let glass = !css::apple() && !css::spotify() && !css::text();
         let (above, below) = if glass { (12., 8.) } else { (0., 14.) };
         let line = row(ui, (above + HIGH + below) * here);
         let a = sub(line, 0., above * here, line.width(), HIGH);
@@ -1787,6 +1799,9 @@ impl Desk {
         self.go(Route::link(uri).unwrap_or_else(|| Route::Search(name.into())))
     }
     fn genre_tiles(&mut self, ui: &mut Ui, cards: &[BrowseCard]) {
+        if css::text() {
+            return self.genre_tiles_text(ui, cards);
+        }
         if css::apple() {
             return self.genre_tiles_apple(ui, cards);
         }
@@ -2111,9 +2126,15 @@ impl Desk {
         let art = sub(b, 16., 16., z, z);
         let size = if tall { (b.width() * 0.105).clamp(17., 22.) } else { 22. };
         self.card(ui, "best", b, c, self.card_target(c), (art, c.round), |d, ui, r, h| {
+            let flat_text = css::text();
             let (b, art) = (b.translate(raised(ui, h)), art.translate(raised(ui, h)));
-            ui.painter().fill(b, 20., Color::white(0.07 + 0.05 * h));
-            d.cover(ui, art, &c.art, c.round, fallback(c));
+            if flat_text {
+                ui.painter().fill(b, 0., text::bg().lerp(text::highlight(), h));
+                ui.painter().stroke(b, 0., 1., text::border_inactive().lerp(text::border_active(), h));
+            } else {
+                ui.painter().fill(b, 20., Color::white(0.07 + 0.05 * h));
+            }
+            d.cover(ui, art, &c.art, if flat_text { false } else { c.round }, fallback(c));
             let (x, y, w) = if tall { (16., z + 24., b.width() - 32. - 52. * h) } else { (132., 34., b.width() - 148. - 60. * h) };
             text(ui, sub(b, x, y, w, 30.), item_title(&c.uri, &c.title), size, Weight::Bold, WHITE);
             text(ui, sub(b, x, y + 30., w, 20.), &i18n::subtitle(&strip_html(&c.subtitle)), 14., Weight::Regular, MUTED);
@@ -2177,6 +2198,16 @@ impl Desk {
                 let at = if c.round { w * 0.5 - 16. } else { 9. };
                 return on_color(ui, |ui| d.card_play(ui, r.id, sub(b, at, w - 41., 32., 32.), c, h.max(d.plays(c))));
             }
+            if css::text() {
+                let frame = b.expand(6.);
+                ui.painter().fill(frame, 0., text::highlight().fade(h));
+                d.cover(ui, art, &c.art, c.round, fallback(c));
+                let on = d.audio.is_context_active(&c.uri);
+                text(ui, sub(b, 1., w + 7., w - 2., 21.), item_title(&c.uri, &c.title), 14., Weight::Medium, if on { accent_color() } else { WHITE });
+                text(ui, sub(b, 1., w + 27., w - 2., 19.), &i18n::subtitle(&strip_html(&c.subtitle)), 12., Weight::Regular, MUTED);
+                let z = (w * 0.26).clamp(36., 48.);
+                return d.card_play(ui, r.id, sub(b, w - z - 9., w - z - 9., z, z), c, h.max(d.plays(c)));
+            }
             if flat {
                 ui.painter().fill(b.expand(12.), 6., Color::white(0.08 * h))
             }
@@ -2200,7 +2231,14 @@ impl Desk {
         let art = if flat { sub(b, 0., 0., b.height(), b.height()) } else { sub(b, 4., 4., ENTRY - 8., ENTRY - 8.) };
         self.card(ui, ("entry", n, &c.uri), b, c, self.card_target(c), (art, false), |d, ui, r, h| {
             let (b, art) = (b.translate(raised(ui, h)), art.translate(raised(ui, h)));
-            ui.painter().fill(b, if flat { 4. } else { 10. }, Color::white(if flat { 0.1 + 0.1 * h } else { 0.07 + 0.06 * h }));
+            if css::text() {
+                ui.painter().fill(b, 0., text::bg().lerp(text::highlight(), h));
+                if on {
+                    ui.painter().stroke(b, 0., 1., text::border_active());
+                }
+            } else {
+                ui.painter().fill(b, if flat { 4. } else { 10. }, Color::white(if flat { 0.1 + 0.1 * h } else { 0.07 + 0.06 * h }));
+            }
             // Square for artists too, so a grid of these keeps one left edge.
             d.cover(ui, art, &c.art, false, fallback(c));
             let w = b.width() - 82. - 44. * h.max(on as u8 as f32);
@@ -2248,7 +2286,7 @@ impl Desk {
         ui.space(if css::apple() { 22. } else { 17. });
         // Up to the glass on both sides, where the scroll area of the page ends.
         let (x, clip) = (ui.next_pos().x, ui.clip);
-        let rest = if css::spotify() || css::apple() { 0. } else { 6. };
+        let rest = if css::spotify() || css::apple() || css::text() { 0. } else { 6. };
         let bleed = (x - clip.left() - rest, clip.right() - x - ui.available_width() - rest);
         ui.spacing = 8.;
         let near = self.strip(ui, title, subtitle, cards, w, bleed, all);
@@ -2545,8 +2583,14 @@ impl Desk {
         if x > 1. {
             let b = rect(view.left() + 8., cy - 18., 36., 36.);
             let (r, hv) = hit(ui, ("strip-prev", title), b, tr("Scroll left"));
-            ui.painter().fill(b, Corner::Capsule, Color::black(0.6 + 0.2 * hv).fade(shown));
-            ui.painter().icon(b.center(), 18., Icon::ChevronLeft, Color::white(0.72 + 0.28 * hv).fade(shown));
+            if css::text() {
+                ui.painter().fill(b, 0., text::bg().lerp(text::highlight(), hv).fade(shown));
+                ui.painter().stroke(b, 0., 1., text::border_inactive().lerp(text::border_active(), hv).fade(shown));
+                ui.painter().icon(b.center(), 18., Icon::ChevronLeft, text_color().fade(shown));
+            } else {
+                ui.painter().fill(b, Corner::Capsule, Color::black(0.6 + 0.2 * hv).fade(shown));
+                ui.painter().icon(b.center(), 18., Icon::ChevronLeft, Color::white(0.72 + 0.28 * hv).fade(shown));
+            }
             if r.clicked() {
                 scroll_to(ui, "strip", vec2((x - page).clamp(0., max), 0.))
             }
@@ -2554,8 +2598,14 @@ impl Desk {
         if x < max - 1. {
             let b = rect(view.right() - 44., cy - 18., 36., 36.);
             let (r, hv) = hit(ui, ("strip-next", title), b, tr("Scroll right"));
-            ui.painter().fill(b, Corner::Capsule, Color::black(0.6 + 0.2 * hv).fade(shown));
-            ui.painter().icon(b.center(), 18., Icon::ChevronRight, Color::white(0.72 + 0.28 * hv).fade(shown));
+            if css::text() {
+                ui.painter().fill(b, 0., text::bg().lerp(text::highlight(), hv).fade(shown));
+                ui.painter().stroke(b, 0., 1., text::border_inactive().lerp(text::border_active(), hv).fade(shown));
+                ui.painter().icon(b.center(), 18., Icon::ChevronRight, text_color().fade(shown));
+            } else {
+                ui.painter().fill(b, Corner::Capsule, Color::black(0.6 + 0.2 * hv).fade(shown));
+                ui.painter().icon(b.center(), 18., Icon::ChevronRight, Color::white(0.72 + 0.28 * hv).fade(shown));
+            }
             if r.clicked() {
                 scroll_to(ui, "strip", vec2((x + page).clamp(0., max), 0.))
             }
@@ -2606,9 +2656,11 @@ impl Desk {
         }
         let on = self.saved(&t.uri);
         let (r, h) = hit(ui, key, a, if on { tr("Remove from Liked Songs") } else { tr("Add to Liked Songs") });
-        let c = if on { PINK.fade(0.86 + 0.14 * h) } else { muted_color().lerp(WHITE, h).fade(shown.max(h)) };
-        let d = press(ui, &r);
-        ui.painter().icon(a.center(), 17. + h * 1.5 - d * 3., Icon::Heart, c);
+        let flat_text = css::text();
+        let c = if on { pink().fade(0.86 + 0.14 * h) } else { muted_color().lerp(WHITE, h).fade(shown.max(h)) };
+        let d = if flat_text { 0. } else { press(ui, &r) };
+        let size = if flat_text { 17. } else { 17. + h * 1.5 - d * 3. };
+        ui.painter().icon(a.center(), size, Icon::Heart, c);
         if r.clicked() {
             self.like(ui.ctx, t)
         }

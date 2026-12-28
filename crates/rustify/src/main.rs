@@ -61,6 +61,7 @@ mod sparks;
 #[cfg(test)]
 mod smoke;
 mod spotify;
+mod text;
 mod themes;
 mod toolbar;
 mod song_tempo;
@@ -490,7 +491,7 @@ impl App for Rustify {
         let usual = match self.skin() {
             Some(Skin::Spotify) => USUAL * 0.9,
             // As large as everything else on a Mac.
-            Some(Skin::Apple) => 1.,
+            Some(Skin::Apple) | Some(Skin::Text) => 1.,
             _ => USUAL,
         };
         usual

@@ -381,6 +381,9 @@ impl Tool {
 }
 impl Desk {
     pub fn progress(&mut self, ui: &mut Ui, a: Rect) {
+        if css::text() {
+            return self.progress_text(ui, a);
+        }
         let duration = self.audio.duration_ms.max(1);
         let mut pos = displayed_progress(self.audio.position_ms, duration, self.v.seek);
         let pad = if duration >= 3600000 { 62. } else { 46. };
@@ -486,6 +489,9 @@ impl Desk {
         }
     }
     pub fn volume(&mut self, ui: &mut Ui, a: Rect) {
+        if css::text() {
+            return self.volume_text(ui, a);
+        }
         let remote = self.remote_target().map(str::to_owned);
         let locked = self.remote_volume_locked();
         let mut v = remote

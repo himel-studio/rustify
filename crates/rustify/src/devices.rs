@@ -46,14 +46,15 @@ pub fn can_go(ui: &mut Ui, snap: &connect::ConnectState, dev: &DeviceView) -> bo
 }
 /// The round sign in front of a device. `on` fills it with the accent color.
 fn badge(ui: &mut Ui, mid: Vec2, size: f32, i: Icon, c: Color, on: f32) {
+    let corner = if css::text() { Corner::Radius(0.) } else { Corner::Capsule };
     let mut p = ui.painter();
-    p.fill(Rect::from_center_size(mid, Vec2::splat(size)), Corner::Capsule, Color::white(0.10).lerp(accent_color(), on));
+    p.fill(Rect::from_center_size(mid, Vec2::splat(size)), corner, Color::white(0.10).lerp(accent_color(), on));
     p.icon(mid, size * 0.55, i, c.lerp(ink_color(), on))
 }
 /// Room for `n` lines on one piece of glass, with their words `x` from its edge. The version of Spotify has them on the bare panel.
 fn lines(ui: &mut Ui, key: &str, n: usize, h: f32, x: f32) -> Rect {
     let g = row(ui, n as f32 * h);
-    if !css::spotify() {
+    if !css::spotify() && !css::text() {
         card(ui, key, g, ROUND, 0.);
         for i in 1..n {
             let y = g.top() + i as f32 * h;
@@ -64,6 +65,10 @@ fn lines(ui: &mut Ui, key: &str, n: usize, h: f32, x: f32) -> Rect {
 }
 /// The light behind a line under the pointer, and the color of one that is `on`.
 fn mark(ui: &mut Ui, b: Rect, hover: f32, down: f32, on: f32) {
+    if css::text() {
+        ui.painter().fill(b.shrink(2.), 0., text::highlight().fade(hover).lerp(accent_color().fade(0.16), on));
+        return;
+    }
     ui.painter().fill(b.shrink(5. + down * 2.), INSIDE, Color::white(0.08 * hover).lerp(accent_color().fade(0.19), on))
 }
 
@@ -82,7 +87,12 @@ impl Desk {
             return self.outputs_apple(ui);
         }
         let a = row(ui, ACTIVE);
-        card(ui, "this-computer", a, ROUND, 0.);
+        if css::text() {
+            ui.painter().fill(a, 0., text::highlight());
+            ui.painter().stroke(a, 0., 1., text::border_inactive());
+        } else {
+            card(ui, "this-computer", a, ROUND, 0.);
+        }
         badge(ui, vec2(a.left() + 38., a.center().y), 46., Icon::Desktop, WHITE, 1.);
         text_snug(ui, sub(a, 76., 0., a.width() - 128., ACTIVE), tr("This computer"), 16.5, Weight::Bold, WHITE);
         if icon(ui, "refresh-outputs", sub(a, a.width() - 50., 22., 38., 38.), Icon::Refresh, tr("Refresh outputs"), false) {
@@ -138,7 +148,7 @@ impl Desk {
         let mut a = ui.available();
         a.min.y = row(ui, 0.).top();
         // The panel of the Spotify version ends without a margin.
-        let end = if css::spotify() { 12. } else { 0. };
+        let end = if css::spotify() || css::text() { 12. } else { 0. };
         let switch = sub(a, 0., a.height() - SWITCH - end, a.width(), SWITCH);
         let help = sub(switch, 0., -40., a.width(), 32.);
         let list = Rect { max: vec2(a.right(), help.top() - 6.), ..a };
@@ -222,7 +232,12 @@ impl Desk {
             self.v.connect_prev_active = None
         }
         let a = row(ui, ACTIVE);
-        card(ui, "active-device", a, ROUND, 1.);
+        if css::text() {
+            ui.painter().fill(a, 0., text::highlight());
+            ui.painter().stroke(a, 0., 1., text::border_inactive());
+        } else {
+            card(ui, "active-device", a, ROUND, 1.);
+        }
         if let Some(old) = &self.v.connect_prev_active {
             self.active_words(ui, a, old, 1. - t, -4. * t)
         }
@@ -248,7 +263,7 @@ impl Desk {
         badge(ui, vec2(a.left() + 38., a.center().y), 46., icon_of(dev.kind), WHITE, 1.);
         // The bars need their room, and the pencil too.
         let w = (a.width() - 76. - if dev.is_self { 48. } else { 82. }).max(60.);
-        text(ui, sub(a, 76., 18., w, 24.), self.extra.device_name(dev), 16.5, Weight::Bold, if css::spotify() { accent_color() } else { text_color() });
+        text(ui, sub(a, 76., 18., w, 24.), self.extra.device_name(dev), 16.5, Weight::Bold, if css::spotify() || css::text() { accent_color() } else { text_color() });
         text(ui, sub(a, 76., 42., w, 20.), &dev.subtitle(), 13., Weight::Medium, accent_color().lerp(muted_color(), 0.3));
         ui.opacity = opacity
     }
@@ -342,7 +357,10 @@ impl Desk {
     }
     /// The switch stays in its place, whatever is above it. `t` is how far it is on.
     fn sync_switch(&mut self, ui: &mut Ui, a: Rect, t: f32) {
-        if css::apple() {
+        if css::text() {
+            ui.painter().fill(a, 0., text::highlight());
+            ui.painter().stroke(a, 0., 1., text::border_inactive());
+        } else if css::apple() {
             apple_devices::plate(ui, a, 0.)
         } else {
             card(ui, "sync", a, ROUND, 0.)
@@ -364,8 +382,8 @@ impl Desk {
         }
         ui.opacity = opacity;
         let mut on = !self.extra.no_connect;
-        let (size, y) = if css::spotify() && !css::see_through() { (36., 16.5) } else { (52., 15.5) };
-        let r = ui.in_rect("sync-switch", sub(a, a.width() - 16. - size, y, size, 32.), |ui| ui.add(Toggle::new(&mut on).scale(0.86).tint(accent_color())));
+        let (size, y) = if css::text() || (css::spotify() && !css::see_through()) { (36., 16.5) } else { (52., 15.5) };
+        let r = ui.in_rect("sync-switch", sub(a, a.width() - 16. - size, y, size, 32.), |ui| ui_kit::theme_toggle(ui, "sync-switch", &mut on, Some(accent_color())));
         ui.ctx.access_label(r.id, label);
         if r.changed() {
             self.sync_devices(on)

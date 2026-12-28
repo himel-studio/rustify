@@ -986,5 +986,13 @@
  "Check your connection and try again.": "יש לבדוק את החיבור ולנסות שוב.",
  "No listening activity": "אין פעילות האזנה",
  "What the people you follow play on Spotify shows here.": "כאן יופיע מה שמנגנים ב-Spotify האנשים שבמעקב שלך.",
- "now": "עכשיו"
+ "now": "עכשיו",
+ "Nav": "ניווט",
+ "Main": "ראשי",
+ "Sidebar": "חלונית",
+ "Modal": "חלון",
+ "Terminal-style monospace layout with 1px titled frames.": "פריסה ברוחב קבוע בסגנון טרמינל עם מסגרות כותרת בעובי 1px.",
+ "ASCII banner on Home": "באנר ASCII בדף הבית",
+ "Cover art in player": "עטיפה בנגן",
+ "Covers in headers and track lists": "עטיפות בכותרות וברשימות שירים"
 }

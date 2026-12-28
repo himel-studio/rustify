@@ -986,5 +986,13 @@
  "Check your connection and try again.": "Verifică-ți conexiunea și încearcă din nou.",
  "No listening activity": "Nicio activitate de ascultare",
  "What the people you follow play on Spotify shows here.": "Aici apare ce ascultă pe Spotify persoanele pe care le urmărești.",
- "now": "acum"
+ "now": "acum",
+ "Nav": "Nav",
+ "Main": "Principal",
+ "Sidebar": "Panou",
+ "Modal": "Fereastră",
+ "Terminal-style monospace layout with 1px titled frames.": "Aspect monospace în stil terminal cu chenare titlate de 1px.",
+ "ASCII banner on Home": "Banner ASCII pe Acasă",
+ "Cover art in player": "Copertă în player",
+ "Covers in headers and track lists": "Coperte în antete și liste de piese"
 }

@@ -220,11 +220,45 @@ impl CustomTheme {
             ..Default::default()
         }
     }
+    fn text() -> Self {
+        let gray = |hex| Some(Color::hex(hex));
+        let (green, clear) = (Some(Color::hex(0x1ed760)), Some(Color::TRANSPARENT));
+        let base = gray(0x121212);
+        let border = gray(0x535353);
+        let hover = gray(0x1a1a1a);
+        Self {
+            bg_top: base,
+            bg_bottom: base,
+            bg_glow: clear,
+            accent: green,
+            text: Some(Color::WHITE),
+            muted: gray(0xb3b3b3),
+            faint: gray(0x767676),
+            ink: base,
+            button_bg: base,
+            button_hover_bg: hover,
+            button_border: border,
+            button_active_bg: Some(Color::WHITE),
+            button_active_color: base,
+            play_bg: green,
+            play_color: base,
+            icon_color: gray(0xb3b3b3),
+            icon_hover_bg: hover,
+            panel: base,
+            surface_bg: base,
+            surface_border: border,
+            radius: Some(0.),
+            button_radius: Some(0.),
+            cover_radius: Some(0.),
+            ..Default::default()
+        }
+    }
     fn of(skin: Skin) -> Self {
         match skin {
             Skin::Glass => Self::default(),
             Skin::Spotify => Self::spotify(),
             Skin::Apple => Self::apple(),
+            Skin::Text => Self::text(),
         }
     }
     /// On the way to another theme. What neither of them names stays as the usual glass has it.
@@ -299,7 +333,7 @@ fn resolve_shown(own: CustomTheme) -> CustomTheme {
 }
 
 pub fn resolve_in(own: CustomTheme, skin: Skin) -> CustomTheme {
-    let flat = skin == Skin::Spotify;
+    let flat = matches!(skin, Skin::Spotify | Skin::Text);
     let mut theme = own.over(CustomTheme::of(skin));
     if flat && own.bg_image.is_some() {
         // The picture is seen through all of it, so nothing is mixed with what is below.
@@ -308,6 +342,19 @@ pub fn resolve_in(own: CustomTheme, skin: Skin) -> CustomTheme {
         theme.surface_bg_bottom = theme.surface_bg;
         theme.button_bg = own.button_bg.or(theme.surface_bg);
         theme.button_hover_bg = own.button_hover_bg.or(Some(Color::white(0.18)));
+    } else if skin == Skin::Text {
+        let below = theme.bg_top.unwrap_or(PANEL);
+        let light = 0.2126 * below.r + 0.7152 * below.g + 0.0722 * below.b > 0.5;
+        theme.panel = theme.bg_top.or(Some(below));
+        let card = own.surface_bg.map_or(below, |c| below.lerp(Color { a: 1., ..c }, c.a));
+        theme.surface_bg = Some(card);
+        if own.surface_bg_bottom == own.surface_bg {
+            theme.surface_bg_bottom = Some(card);
+        }
+        if own.bg_top.is_some() {
+            theme.button_bg = own.button_bg.or(Some(below));
+            theme.button_hover_bg = own.button_hover_bg.or(Some(below.lerp(if light { Color::BLACK } else { Color::WHITE }, 0.06)));
+        }
     } else if let Some(color) = own.surface_bg.filter(|_| flat) {
         // The color is that of the panels. Cards on them stay as much apart from it as usual.
         let below = theme.bg_top.unwrap_or(Color::BLACK);
@@ -333,7 +380,7 @@ pub const USUAL_BG: [Color; 2] = [Color::hex(0x4a3a82), Color::hex(0x161430)];
 fn over_theme(own: CustomTheme, palette: CustomTheme) -> CustomTheme {
     let theme = THEME.get();
     let all = own.over(theme).over(palette);
-    if spotify() || apple() || own.has_custom_bg() || BACKDROP.get() && theme.has_custom_bg() {
+    if spotify() || apple() || text() || own.has_custom_bg() || BACKDROP.get() && theme.has_custom_bg() {
         return all;
     }
     if BACKDROP.get() {
@@ -425,6 +472,10 @@ pub fn set_picture_missing(on: bool) {
 /// Whether the Apple Music version of the interface is drawn.
 pub fn apple() -> bool {
     SKIN.get() == Skin::Apple
+}
+
+pub fn text() -> bool {
+    SKIN.get() == Skin::Text
 }
 
 pub fn set_skin(skin: Skin) {

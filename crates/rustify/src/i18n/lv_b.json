@@ -986,5 +986,13 @@
  "Check your connection and try again.": "Pārbaudi savienojumu un mēģini vēlreiz.",
  "No listening activity": "Nav klausīšanās aktivitātes",
  "What the people you follow play on Spotify shows here.": "Šeit būs redzams, ko Spotify klausās cilvēki, kuriem tu seko.",
- "now": "tagad"
+ "now": "tagad",
+ "Nav": "Nav",
+ "Main": "Galvenā",
+ "Sidebar": "Sānjosla",
+ "Modal": "Dialogs",
+ "Terminal-style monospace layout with 1px titled frames.": "Termināļa stila vienplatuma izkārtojums ar 1px rāmjiem ar nosaukumu.",
+ "ASCII banner on Home": "ASCII baneris Sākumā",
+ "Cover art in player": "Vāciņš atskaņotājā",
+ "Covers in headers and track lists": "Vāciņi galvenēs un dziesmu sarakstos"
 }

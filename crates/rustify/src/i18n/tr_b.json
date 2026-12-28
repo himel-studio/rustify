@@ -986,5 +986,13 @@
  "Check your connection and try again.": "Bağlantını kontrol edip tekrar dene.",
  "No listening activity": "Dinleme etkinliği yok",
  "What the people you follow play on Spotify shows here.": "Takip ettiğin kişilerin Spotify'da çaldıkları burada görünür.",
- "now": "şimdi"
+ "now": "şimdi",
+ "Nav": "Gezinti",
+ "Main": "Ana",
+ "Sidebar": "Panel",
+ "Modal": "Pencere",
+ "Terminal-style monospace layout with 1px titled frames.": "Başlıklı 1px çerçeveli, terminal tarzı eş aralıklı düzen.",
+ "ASCII banner on Home": "Ana sayfada ASCII banner",
+ "Cover art in player": "Oynatıcıda kapak",
+ "Covers in headers and track lists": "Başlıklarda ve parça listelerinde kapaklar"
 }

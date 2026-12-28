@@ -986,5 +986,13 @@
  "Check your connection and try again.": "Controleer je verbinding en probeer het opnieuw.",
  "No listening activity": "Geen luisteractiviteit",
  "What the people you follow play on Spotify shows here.": "Hier verschijnt wat de mensen die je volgt op Spotify afspelen.",
- "now": "nu"
+ "now": "nu",
+ "Nav": "Nav",
+ "Main": "Inhoud",
+ "Sidebar": "Zijbalk",
+ "Modal": "Dialoog",
+ "Terminal-style monospace layout with 1px titled frames.": "Monospace-indeling in terminalstijl met kaders van 1px met titel.",
+ "ASCII banner on Home": "ASCII-banner op Home",
+ "Cover art in player": "Hoes in speler",
+ "Covers in headers and track lists": "Hoezen in koppen en nummerlijsten"
 }

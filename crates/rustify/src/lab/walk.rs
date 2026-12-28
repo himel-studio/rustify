@@ -7874,7 +7874,13 @@ async fn pictures_of_the_themes() {
         save_theme_picture(&w, id, count + 1);
         // The settings of the theme: corners, sizes and what belongs to the version.
         w.adjust().await;
-        let (anchor, at) = if css::apple() { ("Corners of buttons", 260.) } else { ("Corners of the panels", 230.) };
+        let (anchor, at) = if css::apple() {
+            ("Corners of buttons", 260.)
+        } else if css::text() {
+            ("Space between panels", 230.)
+        } else {
+            ("Corners of the panels", 230.)
+        };
         w.scroll_to(anchor, at).await;
         w.at(Vec2::ZERO);
         w.wait().await;
@@ -7898,6 +7904,7 @@ async fn update_views_in_every_theme() {
             Skin::Glass => "glass",
             Skin::Spotify => "spotify",
             Skin::Apple => "apple",
+            Skin::Text => "text",
         };
         for (appearance, mode) in [(Appearance::Dark, "dark"), (Appearance::Light, "light")] {
             if skin != Skin::Apple && appearance == Appearance::Light {

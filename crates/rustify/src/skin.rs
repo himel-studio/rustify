@@ -55,6 +55,57 @@ fn preview_dark(ui: &mut Ui, a: Rect, skin: Skin) {
             p.fill(at(36., 50., 50., 6.4), Corner::Capsule, Color::hex(0x4a586d));
             p.fill(at(40., 51.8, 2.6, 2.6), Corner::Capsule, Color::WHITE);
         }
+        Skin::Text => {
+            let bg = Color::hex(0x121212);
+            let border = Color::hex(0x535353);
+            let hover = Color::hex(0x1a1a1a);
+            let accent = Color::hex(0x1ed760);
+            let muted = Color::hex(0xb3b3b3);
+            p.fill(a, 0., bg);
+            let frame = |p: &mut rust_glass::paint::Painter<'_>, r: Rect, tw: f32| {
+                p.stroke(r, 0., 1., border);
+                p.fill(rect(r.left() + 3. * k, r.top() - 1. * k, tw * k, 2. * k), 0., bg);
+                p.fill(rect(r.left() + 4. * k, r.top() - 0.6 * k, (tw - 2.) * k, 1.2 * k), 0., muted);
+            };
+            frame(&mut p, at(3., 4., 23., 11.), 9.);
+            p.fill(at(5.5, 8., 11., 1.5), 0., accent);
+            p.fill(at(5.5, 11.2, 13., 1.5), 0., muted);
+            frame(&mut p, at(3., 18., 23., 27.5), 14.);
+            for n in 0..4 {
+                let y = 21.5 + n as f32 * 5.6;
+                if n == 1 {
+                    p.fill(at(4.5, y - 1.2, 20., 4.2), 0., hover);
+                }
+                p.fill(at(6., y, 3.2, 2.2), 0., if n == 1 { accent } else { border });
+                p.fill(at(10.8, y + 0.4, [11., 9., 12., 8.][n], 1.4), 0., if n == 1 { accent } else { muted });
+            }
+            frame(&mut p, at(28.5, 4., 50., 41.5), 11.);
+            p.fill(at(32., 8.5, 12., 12.), 0., accent.lerp(bg, 0.25));
+            p.stroke(at(32., 8.5, 12., 12.), 0., 1., border);
+            p.fill(at(46.5, 10.5, 25., 3.), 0., Color::WHITE);
+            p.fill(at(46.5, 15.5, 16., 1.6), 0., muted);
+            p.fill(at(32., 23.5, 6.5, 5.), 0., accent);
+            for n in 0..3 {
+                let y = 31. + n as f32 * 4.2;
+                if n == 0 {
+                    p.fill(at(31., y - 1., 45., 3.2), 0., hover);
+                }
+                p.fill(at(32., y, [26., 22., 30.][n], 1.4), 0., if n == 0 { accent } else { muted });
+            }
+            frame(&mut p, at(81., 4., 16., 41.5), 11.);
+            p.fill(at(83.5, 8.5, 11., 11.), 0., accent.lerp(bg, 0.25));
+            p.fill(at(83.5, 22., 10., 1.6), 0., Color::WHITE);
+            p.fill(at(83.5, 25.5, 8., 1.4), 0., muted);
+            frame(&mut p, at(3., 48.5, 94., 8.5), 14.);
+            p.fill(at(5.5, 50.8, 4.2, 4.2), 0., accent.lerp(bg, 0.25));
+            p.fill(at(11.5, 52.2, 12., 1.6), 0., Color::WHITE);
+            p.fill(at(32., 52.2, 34., 1.8), 0., border);
+            p.fill(at(32., 52.2, 16., 1.8), 0., Color::WHITE);
+            for n in 0..5 {
+                p.fill(at(80. + n as f32 * 2.8, 52.5, 1.8, 1.2), 0., if n < 3 { Color::WHITE } else { border });
+            }
+            p.stroke(a, 0., 1., border);
+        }
         Skin::Glass => {
             let glass = Color::white(0.15);
             p.gradient(a, 6., Color::hex(0x6d55b8), Color::hex(0x1b1a3a), vec2(0.4, 1.));
@@ -97,6 +148,7 @@ pub fn cards(ui: &mut Ui, a: Rect, on: Option<Skin>) -> Option<Skin> {
             Skin::Spotify => tr("Looks like the desktop app. Lightest on the GPU."),
             Skin::Glass => tr("Blurred glass over the artwork."),
             Skin::Apple => tr("Looks like Music on a Mac."),
+            Skin::Text => tr("Terminal-style monospace layout with 1px titled frames."),
         };
         let (r, h) = hit_line(ui, ("skin", n), b, name);
         if let Some(node) = ui.ctx.access_edit(r.id) {

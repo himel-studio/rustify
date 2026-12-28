@@ -984,5 +984,13 @@
  "Check your connection and try again.": "Проверьте подключение и попробуйте ещё раз.",
  "No listening activity": "Нет активности друзей",
  "What the people you follow play on Spotify shows here.": "Здесь будет то, что слушают в Spotify люди, на которых вы подписаны.",
- "now": "сейчас"
+ "now": "сейчас",
+ "Nav": "Навигация",
+ "Main": "Основная",
+ "Sidebar": "Панель",
+ "Modal": "Окно",
+ "Terminal-style monospace layout with 1px titled frames.": "Моноширинный макет в стиле терминала с рамками 1px и заголовками.",
+ "ASCII banner on Home": "ASCII-баннер на Главной",
+ "Cover art in player": "Обложка в плеере",
+ "Covers in headers and track lists": "Обложки в заголовках и списках треков"
 }

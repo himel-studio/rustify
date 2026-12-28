@@ -986,5 +986,13 @@
  "Check your connection and try again.": "Kontrollera anslutningen och försök igen.",
  "No listening activity": "Ingen lyssningsaktivitet",
  "What the people you follow play on Spotify shows here.": "Här visas vad personer du följer spelar på Spotify.",
- "now": "nu"
+ "now": "nu",
+ "Nav": "Nav",
+ "Main": "Innehåll",
+ "Sidebar": "Sidofält",
+ "Modal": "Dialog",
+ "Terminal-style monospace layout with 1px titled frames.": "Terminalliknande monospace-layout med 1px-ramar med rubrik.",
+ "ASCII banner on Home": "ASCII-banner på Hem",
+ "Cover art in player": "Omslag i spelaren",
+ "Covers in headers and track lists": "Omslag i rubriker och låtlistor"
 }

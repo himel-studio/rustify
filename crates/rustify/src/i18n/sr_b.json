@@ -986,5 +986,13 @@
  "Check your connection and try again.": "Proverite vezu i probajte ponovo.",
  "No listening activity": "Nema aktivnosti slušanja",
  "What the people you follow play on Spotify shows here.": "Ovde se prikazuje šta na Spotifyju slušaju osobe koje pratite.",
- "now": "sada"
+ "now": "sada",
+ "Nav": "Nav",
+ "Main": "Glavno",
+ "Sidebar": "Traka",
+ "Modal": "Dijalog",
+ "Terminal-style monospace layout with 1px titled frames.": "Monospace raspored u stilu terminala sa okvirima od 1px sa naslovom.",
+ "ASCII banner on Home": "ASCII natpis na Početnoj",
+ "Cover art in player": "Omot u plejeru",
+ "Covers in headers and track lists": "Omoti u zaglavljima i listama numera"
 }

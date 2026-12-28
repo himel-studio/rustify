@@ -986,5 +986,13 @@
  "Check your connection and try again.": "Ellenőrizd a kapcsolatot, és próbáld újra.",
  "No listening activity": "Nincs zenehallgatási tevékenység",
  "What the people you follow play on Spotify shows here.": "Itt jelenik meg, mit hallgatnak a Spotifyon azok, akiket követsz.",
- "now": "most"
+ "now": "most",
+ "Nav": "Nav",
+ "Main": "Főpanel",
+ "Sidebar": "Oldalsáv",
+ "Modal": "Ablak",
+ "Terminal-style monospace layout with 1px titled frames.": "Terminál stílusú, rögzített szélességű elrendezés 1px-es feliratozott keretekkel.",
+ "ASCII banner on Home": "ASCII-banner a Kezdőlapon",
+ "Cover art in player": "Borítókép a lejátszóban",
+ "Covers in headers and track lists": "Borítók fejlécekben és dallistákban"
 }

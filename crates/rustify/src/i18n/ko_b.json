@@ -986,5 +986,13 @@
  "Check your connection and try again.": "연결 상태를 확인하고 다시 시도하세요.",
  "No listening activity": "청취 활동 없음",
  "What the people you follow play on Spotify shows here.": "팔로우하는 사람들이 Spotify에서 재생하는 내용이 여기에 표시됩니다.",
- "now": "방금"
+ "now": "방금",
+ "Nav": "탐색",
+ "Main": "메인",
+ "Sidebar": "사이드바",
+ "Modal": "모달",
+ "Terminal-style monospace layout with 1px titled frames.": "1px 제목 프레임이 있는 터미널 스타일의 고정폭 레이아웃입니다.",
+ "ASCII banner on Home": "홈에 ASCII 배너",
+ "Cover art in player": "플레이어에 커버 아트",
+ "Covers in headers and track lists": "헤더 및 곡 목록에 커버"
 }

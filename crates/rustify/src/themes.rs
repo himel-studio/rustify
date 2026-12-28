@@ -33,10 +33,11 @@ const GAP: f32 = 18.;
 const SHAPE: f32 = 0.625;
 
 /// The themes. Their files only say who made them, and in numbers what [`Look::usual`] is.
-const OFFICIAL: [(&str, Skin, &str); 3] = [
+const OFFICIAL: [(&str, Skin, &str); 4] = [
     ("spotify", Skin::Spotify, include_str!("../../../themes/spotify.css")),
     ("liquid-glass", Skin::Glass, include_str!("../../../themes/liquid-glass.css")),
     ("apple-music", Skin::Apple, include_str!("../../../themes/apple-music.css")),
+    ("text", Skin::Text, include_str!("../../../themes/text.css")),
 ];
 /// Pictures of Apple Music for as long as the gallery has none of it. The test `pictures_of_the_themes` takes them.
 const MUSIC: [&[u8]; 7] = [
@@ -595,6 +596,67 @@ fn picture(ui: &mut Ui, a: Rect, own: CustomTheme, skin: Skin) {
     let (t, flat) = (css::resolve_in(own, skin), skin == Skin::Spotify);
     let k = a.width() / 100.;
     let at = |x: f32, y: f32, w: f32, h: f32| sub(a, x * k, y * k, w * k, h * k);
+    let negative = ui.ctx.set_negative(false);
+    if skin == Skin::Text {
+        let top = t.bg_top.unwrap_or(css::PANEL);
+        let (text, muted) = (t.text.unwrap_or(WHITE), t.muted.unwrap_or(MUTED));
+        let accent = t.accent.unwrap_or(ACCENT);
+        let border = t.surface_border.unwrap_or(Color::hex(0x535353));
+        let hover = t.button_hover_bg.unwrap_or(Color::hex(0x1a1a1a));
+        let mut p = ui.painter();
+        p.fill(a, 10., top);
+        let frame = |p: &mut rust_glass::paint::Painter<'_>, r: Rect, tw: f32| {
+            p.stroke(r, 0., 1., border);
+            p.fill(rect(r.left() + 3. * k, r.top() - 1. * k, tw * k, 2. * k), 0., top);
+            p.fill(rect(r.left() + 4. * k, r.top() - 0.6 * k, (tw - 2.) * k, 1.2 * k), 0., muted);
+        };
+        let nav = at(3., 4., 23., 11.);
+        let lib = at(3., 18., 23., 29.5);
+        let main = at(28.5, 4., 50., 43.5);
+        let side = at(81., 4., 16., 43.5);
+        let bar = at(3., 50.5, 94., 8.5);
+        frame(&mut p, nav, 9.);
+        p.fill(at(5.5, 8., 11., 1.5), 0., accent);
+        p.fill(at(5.5, 11.2, 13., 1.5), 0., muted);
+        frame(&mut p, lib, 14.);
+        for n in 0..4 {
+            let y = 21.5 + n as f32 * 6.;
+            if n == 1 {
+                p.fill(at(4.5, y - 1.2, 20., 4.6), 0., hover);
+            }
+            p.fill(at(6., y, 3.2, 2.4), 0., if n == 1 { accent } else { border });
+            p.fill(at(10.8, y + 0.5, [11., 9., 12., 8.][n], 1.4), 0., if n == 1 { accent } else { muted });
+        }
+        frame(&mut p, main, 11.);
+        p.fill(at(32., 8.5, 12., 12.), 0., accent.lerp(top, 0.25));
+        p.stroke(at(32., 8.5, 12., 12.), 0., 1., border);
+        p.fill(at(46.5, 10.5, 25., 3.), 0., text);
+        p.fill(at(46.5, 15.5, 16., 1.6), 0., muted);
+        p.fill(at(32., 23.5, 6.5, 5.), 0., t.play_bg.unwrap_or(accent));
+        for n in 0..3 {
+            let y = 32. + n as f32 * 4.5;
+            if n == 0 {
+                p.fill(at(31., y - 1., 45., 3.4), 0., hover);
+            }
+            p.fill(at(32., y, [26., 22., 30.][n], 1.4), 0., if n == 0 { accent } else { muted });
+        }
+        frame(&mut p, side, 11.);
+        p.fill(at(83.5, 8.5, 11., 11.), 0., accent.lerp(top, 0.25));
+        p.fill(at(83.5, 22., 10., 1.6), 0., text);
+        p.fill(at(83.5, 25.5, 8., 1.4), 0., muted);
+        frame(&mut p, bar, 14.);
+        p.fill(at(5.5, 52.8, 4.2, 4.2), 0., accent.lerp(top, 0.25));
+        p.fill(at(11.5, 54.2, 12., 1.6), 0., text);
+        p.fill(at(32., 54.2, 34., 1.8), 0., border);
+        p.fill(at(32., 54.2, 16., 1.8), 0., text);
+        for n in 0..5 {
+            p.fill(at(80. + n as f32 * 2.8, 54.5, 1.8, 1.2), 0., if n < 3 { text } else { border });
+        }
+        p.stroke(a, 10., 1., Color::white(0.1));
+        drop(p);
+        ui.ctx.set_negative(negative);
+        return;
+    }
     // Without a background of its own the glass lies on the cover of the song.
     let top = t.bg_top.unwrap_or(Color::hex(0x5c489c));
     let bottom = if flat { top } else { t.bg_bottom.unwrap_or(Color::hex(0x1b1a3a)) };
@@ -606,8 +668,6 @@ fn picture(ui: &mut Ui, a: Rect, own: CustomTheme, skin: Skin) {
     let round = t.radius.map_or(round, |r| r * 0.17 * k);
     let small = t.cover_radius.map_or(small, |r| (r * 0.2 * k).min(2.7 * k));
     let button = t.button_radius.map_or(Corner::Capsule, |r| Corner::Radius((r * 0.18 * k).min(3.2 * k)));
-    // In a light window it looks as it is.
-    let negative = ui.ctx.set_negative(false);
     let mut p = ui.painter();
     p.gradient(a, 10., top, bottom, vec2(0.25, 1.));
     if let Some(glow) = t.bg_glow.filter(|c| !flat && c.a > 0.) {
@@ -1125,7 +1185,7 @@ impl Desk {
             ui.opacity *= 0.45
         }
         let top = t.bg_top.unwrap_or(css::USUAL_BG[0]);
-        let bottom = if css::spotify() { top } else { t.bg_bottom.unwrap_or(css::USUAL_BG[1]) };
+        let bottom = if css::spotify() || css::text() { top } else { t.bg_bottom.unwrap_or(css::USUAL_BG[1]) };
         let (words, accent) = (t.text.unwrap_or(WHITE), t.accent.unwrap_or(ACCENT));
         let play = t.play_bg.unwrap_or(words);
         let ground = top.lerp(bottom, 0.5);

@@ -986,5 +986,13 @@
  "Check your connection and try again.": "अपना कनेक्शन चेक करें और फिर से कोशिश करें.",
  "No listening activity": "कोई सुनने की ऐक्टिविटी नहीं",
  "What the people you follow play on Spotify shows here.": "जिन लोगों को आप फ़ॉलो करते हैं, वे Spotify पर क्या चलाते हैं, वह यहाँ दिखेगा.",
- "now": "अभी"
+ "now": "अभी",
+ "Nav": "नेविगेशन",
+ "Main": "मुख्य",
+ "Sidebar": "साइडबार",
+ "Modal": "डायलॉग",
+ "Terminal-style monospace layout with 1px titled frames.": "1px शीर्षक वाले फ़्रेम के साथ टर्मिनल जैसा मोनोस्पेस लेआउट।",
+ "ASCII banner on Home": "होम पर ASCII बैनर",
+ "Cover art in player": "प्लेयर में कवर आर्ट",
+ "Covers in headers and track lists": "हेडर और ट्रैक सूची में कवर"
 }

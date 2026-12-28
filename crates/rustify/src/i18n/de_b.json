@@ -984,5 +984,13 @@
  "Check your connection and try again.": "Prüfe deine Verbindung und versuche es erneut.",
  "No listening activity": "Keine Höraktivität",
  "What the people you follow play on Spotify shows here.": "Was die Leute, denen du folgst, auf Spotify hören, erscheint hier.",
- "now": "jetzt"
+ "now": "jetzt",
+ "Nav": "Nav",
+ "Main": "Inhalt",
+ "Sidebar": "Seitenleiste",
+ "Modal": "Dialog",
+ "Terminal-style monospace layout with 1px titled frames.": "Monospace-Layout im Terminal-Stil mit 1px-Rahmen und Titeln.",
+ "ASCII banner on Home": "ASCII-Banner auf Start",
+ "Cover art in player": "Cover im Player",
+ "Covers in headers and track lists": "Cover in Kopfzeilen und Titellisten"
 }

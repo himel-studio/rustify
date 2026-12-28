@@ -34,10 +34,13 @@ const LYRICS_GROWS: f32 = 2.5;
 
 /// The ground of a card. On the sheet of the Apple Music version it lets that through.
 fn raised() -> Color {
-    if css::apple() { Color::white(0.075) } else { card_color() }
+    if css::text() { text::highlight() } else if css::apple() { Color::white(0.075) } else { card_color() }
 }
 /// The ground of the lyrics: the color of the cover, as dark as light text needs.
 fn lyrics_ground(cover: Color) -> Color {
+    if css::text() {
+        return text::highlight();
+    }
     let (hue, sat, value) = cover.to_hsv();
     Color::from_hsv(hue, if sat > 0.15 { (sat * 1.25).min(1.) } else { sat }, (value * 0.6).clamp(0.2, 0.38))
 }
@@ -103,7 +106,7 @@ fn sliding_text(ui: &mut Ui, key: &str, a: Rect, s: &str, size: f32) {
     ui.painter().text(vec2(a.left() - x, y), &l, text_color());
     let edge = |x| rect(x, a.top(), 16., a.height());
     let left = (x / 16.).min(1.);
-    let panel = panel_color();
+    let panel = if css::text() { text::bg() } else { panel_color() };
     ui.painter().gradient(edge(a.right() - 16.), 0., panel.fade(0.), panel, vec2(1., 0.));
     ui.painter().gradient(edge(a.left()), 0., panel.fade(left), panel.fade(0.), vec2(1., 0.));
     ui.clip = clip
@@ -256,7 +259,7 @@ impl Desk {
             let (r, h) = hit(ui, ("queue-tab", i), a, label);
             let on = ui.ctx.animate_bool(r.id.with("on"), self.v.queue_tab == i as u8, Tuning::SNAP).clamp(0., 1.);
             text(ui, a.expand2(vec2(1., 0.)).translate(vec2(1., 0.)), label, SMALL, Weight::Bold, muted_color().lerp(text_color(), h.max(on)));
-            ui.painter().fill(rect(x, head.top() + 43., w, 1.8), 0.9, if css::see_through() { accent_color() } else { SPOTIFY_GREEN }.fade(on));
+            ui.painter().fill(rect(x, head.top() + 43., w, 1.8), 0.9, if css::see_through() || css::text() { accent_color() } else { SPOTIFY_GREEN }.fade(on));
             if r.clicked() {
                 self.pick_queue_tab(ui.ctx, i as u8)
             }

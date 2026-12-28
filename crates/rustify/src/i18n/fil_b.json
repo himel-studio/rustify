@@ -986,5 +986,13 @@
  "Check your connection and try again.": "Tingnan ang koneksyon mo at subukan ulit.",
  "No listening activity": "Walang aktibidad sa pakikinig",
  "What the people you follow play on Spotify shows here.": "Dito lalabas kung ano ang pinapatugtog sa Spotify ng mga taong fina-follow mo.",
- "now": "ngayon"
+ "now": "ngayon",
+ "Nav": "Nav",
+ "Main": "Pangunahin",
+ "Sidebar": "Sidebar",
+ "Modal": "Modal",
+ "Terminal-style monospace layout with 1px titled frames.": "Terminal-style na monospace layout na may 1px na frame na may pamagat.",
+ "ASCII banner on Home": "ASCII banner sa Home",
+ "Cover art in player": "Cover art sa player",
+ "Covers in headers and track lists": "Mga cover sa header at listahan ng track"
 }

@@ -986,5 +986,13 @@
  "Check your connection and try again.": "Hãy kiểm tra kết nối rồi thử lại.",
  "No listening activity": "Chưa có hoạt động nghe",
  "What the people you follow play on Spotify shows here.": "Những gì người bạn theo dõi đang phát trên Spotify sẽ hiện ở đây.",
- "now": "vừa xong"
+ "now": "vừa xong",
+ "Nav": "Điều hướng",
+ "Main": "Chính",
+ "Sidebar": "Thanh bên",
+ "Modal": "Hộp thoại",
+ "Terminal-style monospace layout with 1px titled frames.": "Bố cục monospace kiểu terminal với khung có tiêu đề 1px.",
+ "ASCII banner on Home": "Biểu ngữ ASCII ở Trang chủ",
+ "Cover art in player": "Ảnh bìa trong trình phát",
+ "Covers in headers and track lists": "Ảnh bìa trong tiêu đề và danh sách bài hát"
 }

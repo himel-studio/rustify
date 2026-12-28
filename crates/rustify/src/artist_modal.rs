@@ -630,22 +630,22 @@ impl Desk {
         let mut nav: Option<String> = None;
         let panel_rect = area.scale_from_center(1. - 0.05 * (1. - t), 1. - 0.05 * (1. - t));
         ctx.clear_focus_list();
-        Panel::new(("artist-modal", m.opened.to_bits()), panel_rect)
-            .presence(t)
-            .order(Order::Popup)
-            .padding(0.)
-            .corner(30.)
-            .show(ctx, |ui| {
+        let content = |ui: &mut Ui| {
                 ui.opacity = t;
                 let full = ui.available();
-                ui.painter().gradient(
-                    full,
-                    30.,
-                    Color::hex(0x17161e).fade(0.78),
-                    Color::hex(0x050507).fade(0.86),
-                    vec2(0.18, 1.),
-                );
-                ui.painter().stroke(full, 30., 1., Color::white(0.14));
+                if css::text() {
+                    ui.painter().fill(full, 0., text::bg());
+                    ui.painter().stroke(full, 0., 1., text::border_active());
+                } else {
+                    ui.painter().gradient(
+                        full,
+                        30.,
+                        Color::hex(0x17161e).fade(0.78),
+                        Color::hex(0x050507).fade(0.86),
+                        vec2(0.18, 1.),
+                    );
+                    ui.painter().stroke(full, 30., 1., Color::white(0.14));
+                }
                 let route = Route::item(&m.uri);
                 let page = self.pages.get(&route).cloned();
                 let artist = match page.as_deref() {
@@ -697,8 +697,9 @@ impl Desk {
                     full.width() - 40.,
                     (image_h - 52.).max(120.),
                 );
-                ui.painter().fill(img_area, 22., Color::black(0.98));
-                ui.painter().stroke(img_area, 22., 1., Color::white(0.07));
+                let img_corner = if css::text() { 0. } else { 22. };
+                ui.painter().fill(img_area, img_corner, Color::black(0.98));
+                ui.painter().stroke(img_area, img_corner, 1., if css::text() { text::border_inactive() } else { Color::white(0.07) });
                 ui.clip = img_area;
                 if let Some(p) = artist {
                     if p.release_count > 8 && !self.v.artist_years.contains_key(&p.uri) {
@@ -918,7 +919,17 @@ impl Desk {
                             }
                         });
                 });
-            });
+            };
+        if css::text() {
+            ui_kit::modal_panel(ctx, "artist-modal", panel_rect, 0., t, content);
+        } else {
+            Panel::new(("artist-modal", m.opened.to_bits()), panel_rect)
+                .presence(t)
+                .order(Order::Popup)
+                .padding(0.)
+                .corner(30.)
+                .show(ctx, content);
+        }
         if let Some(uri) = nav {
             self.v.artist_modal = None;
             self.v.pane = Pane::None;

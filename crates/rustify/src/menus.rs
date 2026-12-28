@@ -471,6 +471,10 @@ const PLAIN_INDENT: f32 = 14.;
 /// The row under the pointer.
 fn row_back(ui: &mut Ui, a: Rect, h: f32) {
     let mut p = ui.painter();
+    if css::text() {
+        p.fill(a, 0., text::highlight().fade(h));
+        return;
+    }
     p.fill(a, 12., Color::white(0.105 * h));
     p.stroke(a, 12., 1., Color::white(0.075 * h));
 }
@@ -1845,7 +1849,7 @@ impl Desk {
                         }
                         if *error {
                             let l = ui.layout_text(tr("Couldn’t update profile. Try again."), &TextStyle::new(12.5).wrap(bw));
-                            ui.painter().text(vec2(body.left() + bx, body.top() + 110.), &l, pink());
+                            ui.painter().text(vec2(body.left() + bx, body.top() + 110.), &l, if css::text() { text::danger() } else { pink() });
                         }
                         ui.space(10.);
                         para(
@@ -1866,7 +1870,7 @@ impl Desk {
                                     ui.painter().fill(
                                         rect(sp.left() + 10., sp.center().y, sp.width() - 20., 1.),
                                         0.,
-                                        Color::white(0.09),
+                                        if css::text() { text::border_inactive().fade(0.45) } else { Color::white(0.09) },
                                     );
                                 }
                                 let b = row(ui, ROW_H);
@@ -1879,16 +1883,19 @@ impl Desk {
                                 let held = css::apple()
                                     && submenu.as_ref().zip(entry.submenu.as_ref()).is_some_and(|(sub, kind)| Self::same_submenu(sub, kind));
                                 let hv = if held { 1. } else if inside || ui.ctx.shows_focus(r.id) { hv } else { 0. };
-                                let down = press(ui, &r);
+                                let down = if css::text() { 0. } else { press(ui, &r) };
                                 let item = b.shrink(down * 1.5);
                                 let danger = entry.danger;
-                                let icon_color = if danger || entry.icon == Some(Icon::Heart) {
+                                let bad = if css::text() { text::danger() } else { pink() };
+                                let icon_color = if danger {
+                                    bad
+                                } else if entry.icon == Some(Icon::Heart) {
                                     pink()
                                 } else {
                                     MUTED.lerp(WHITE, hv)
                                 };
                                 let text_color = if danger {
-                                    pink()
+                                    bad
                                 } else {
                                     WHITE.lerp(MUTED, 0.08 * (1. - hv))
                                 };
@@ -1968,13 +1975,20 @@ impl Desk {
                 }
             };
         if dialog {
-            let offset = 1. - presence;
-            Panel::new(id, area.scale_from_center(1. - 0.08 * offset, 1. - 0.12 * offset))
-                .presence(presence)
-                .order(Order::Popup)
-                .padding(pad)
-                .corner(24.)
-                .show(ctx, content)
+            let offset = if css::text() { 0. } else { 1. - presence };
+            let rect_now = area.scale_from_center(1. - 0.08 * offset, 1. - 0.12 * offset);
+            if css::text() {
+                ui_kit::modal_panel(ctx, "menu-dialog", rect_now, 0., presence, |ui| {
+                    ui.in_rect("menu-dialog-pad", ui.available().shrink(pad), content);
+                });
+            } else {
+                Panel::new(id, rect_now)
+                    .presence(presence)
+                    .order(Order::Popup)
+                    .padding(pad)
+                    .corner(24.)
+                    .show(ctx, content)
+            }
         } else if (Bubble { id, from, full: area, open: !closing, pad }).show(ctx, content).is_none() {
             self.v.menu_exit = None;
             ctx.request_repaint();
@@ -2575,9 +2589,10 @@ struct SubRow {
 fn submenu_row(ui: &mut Ui, key: impl std::hash::Hash, label: &str, icon: Option<Icon>, danger: bool) -> SubRow {
     let b = row(ui, ROW_H);
     let (r, h) = hit_line(ui, ("submenu-row", key), b, label);
-    let down = press(ui, &r);
+    let down = if css::text() { 0. } else { press(ui, &r) };
     let item = b.shrink(down * 1.5);
-    let color = if danger { pink() } else { MUTED.lerp(WHITE, h) };
+    let bad = if css::text() { text::danger() } else { pink() };
+    let color = if danger { bad } else { MUTED.lerp(WHITE, h) };
     row_back(ui, item, h);
     if let Some(icon) = icon {
         ui.painter().icon(vec2(item.left() + MENU_INDENT * 0.5 - 1., item.center().y), MENU_TEXT + 3.5, icon, color);
@@ -2594,7 +2609,7 @@ fn submenu_row(ui: &mut Ui, key: impl std::hash::Hash, label: &str, icon: Option
         label,
         MENU_TEXT,
         Weight::Medium,
-        if danger { pink() } else { WHITE },
+        if danger { bad } else { WHITE },
     );
     SubRow {
         clicked: r.clicked(),
@@ -2623,7 +2638,7 @@ fn submenu_divider(ui: &mut Ui, label: &str, danger: bool) -> bool {
     ui.painter().fill(
         rect(sp.left() + 10., sp.center().y, sp.width() - 20., 1.),
         0.,
-        Color::white(0.09),
+        if css::text() { text::border_inactive().fade(0.45) } else { Color::white(0.09) },
     );
     submenu_row(ui, label, label, None, danger).clicked
 }
@@ -2660,14 +2675,10 @@ fn sign_out_dialog(
     }
     ctx.painter(layer, screen)
         .fill(screen, 0., Color::black(0.42 * t));
-    let offset = 1. - presence;
+    let offset = if css::text() { 0. } else { 1. - presence };
     let panel = area.scale_from_center(1. - 0.08 * offset, 1. - 0.12 * offset);
-    Panel::new("sign-out", panel)
-        .order(Order::Popup)
-        .presence(presence)
-        .corner(36.)
-        .padding(28.)
-        .show(ctx, |ui| {
+    let mut answer = None;
+    let content = |ui: &mut Ui| {
             if closing || dismiss {
                 freeze_menu(ui);
             }
@@ -2689,14 +2700,27 @@ fn sign_out_dialog(
             }
             let cancelled = updater::update_secondary(ui, cancel, tr("Cancel"));
             let sure = button(ui, "sign-out", confirm, tr("Sign out"), None, 17., Tone::Danger, true);
-            if dismiss || cancelled {
+            answer = if dismiss || cancelled {
                 Some(false)
             } else if sure {
                 Some(true)
             } else {
                 None
-            }
-        })
+            };
+        };
+    if css::text() {
+        ui_kit::modal_panel(ctx, "sign-out", panel, 0., presence, |ui| {
+            ui.in_rect("sign-out-pad", ui.available().shrink(28.), content);
+        });
+    } else {
+        Panel::new("sign-out", panel)
+            .order(Order::Popup)
+            .presence(presence)
+            .corner(36.)
+            .padding(28.)
+            .show(ctx, content);
+    }
+    answer
 }
 
 fn buttons(ui: &mut Ui, a: Rect, ok: &str, tone: Tone, close: &mut bool) -> bool {

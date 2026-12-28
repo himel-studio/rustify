@@ -21,7 +21,9 @@ const NARROWEST: f32 = 296.;
 
 /// A line with a choice. In glass the artwork behind it shows through.
 fn field_color(hover: f32) -> Color {
-    if css::spotify() && !css::see_through() {
+    if css::text() {
+        text::bg().lerp(text::highlight(), hover)
+    } else if css::spotify() && !css::see_through() {
         Color::hex(CARD_BG).lerp(Color::hex(0x2a2a2a), hover)
     } else {
         Color::white(0.07 + 0.06 * hover)
@@ -31,6 +33,11 @@ fn field_color(hover: f32) -> Color {
 /// over them, or a plain fill in the Spotify version. Returns where it is now, how much larger than
 /// at rest, and the color of what is on it.
 fn wave_bezel(ui: &mut Ui, r: &Response, a: Rect, hover: f32) -> (Rect, f32, Color) {
+    if css::text() {
+        ui.painter().fill(a, 0., text::bg().lerp(text::highlight(), hover));
+        ui.painter().stroke(a, 0., 1., if hover > 0.05 { text::border_active() } else { text::border_inactive() });
+        return (a, 1., text_color());
+    }
     if css::spotify() {
         let b = a.shrink(press(ui, r));
         ui.painter().fill(b, 12., Color::hex(0x454545).lerp(Color::hex(0x616161), hover));
@@ -45,7 +52,7 @@ fn wave_bezel(ui: &mut Ui, r: &Response, a: Rect, hover: f32) -> (Rect, f32, Col
 }
 /// Corners are rounder in glass.
 fn corner(r: f32) -> f32 {
-    if css::spotify() && !css::see_through() { r } else { r + 4. }
+    if css::text() { 0. } else if css::spotify() && !css::see_through() { r } else { r + 4. }
 }
 
 /// Where the editor is.
@@ -58,8 +65,10 @@ pub(crate) struct Place {
 
 fn green_button(ui: &mut Ui, key: impl Hash, a: Rect, label: &str, enabled: bool) -> bool {
     let (r, h) = hit(ui, key, a, label);
-    let gel = PressEffect::update(ui.ctx, &r, enabled as u8 as f32);
-    let bg = if !css::spotify() {
+    let gel = PressEffect::update(ui.ctx, &r, if css::text() { 0. } else { enabled as u8 as f32 });
+    let bg = if css::text() {
+        if enabled { accent_color().lerp(WHITE, 0.12 * h) } else { text::highlight() }
+    } else if !css::spotify() {
         accent_color().lerp(WHITE, 0.2 * h).fade(if enabled { 1. } else { 0.3 })
     } else if enabled {
         accent_color().lerp(Color::hex(0x3be478), h)
@@ -68,8 +77,13 @@ fn green_button(ui: &mut Ui, key: impl Hash, a: Rect, label: &str, enabled: bool
     } else {
         Color::hex(0x174c2c)
     };
-    ui.painter().fill(gel.rect, button_corner(gel.rect.height()), bg);
-    button_words(ui, a, &gel, label, None, 14., Weight::Bold, Color::BLACK);
+    let fg = if css::text() {
+        if enabled { ink_color() } else { muted_color() }
+    } else {
+        Color::BLACK
+    };
+    ui.painter().fill(gel.rect, if css::text() { Corner::Radius(0.) } else { button_corner(gel.rect.height()) }, bg);
+    button_words(ui, a, &gel, label, None, 14., Weight::Bold, fg);
     if r.hovered && !enabled {
         ui.ctx.cursor = Cursor::NotAllowed;
     }
@@ -99,7 +113,7 @@ impl Desk {
         let most = (s.width() - left - 3. * gap - 310.).clamp(NARROWEST, 560.);
         let w = self.mixer.panel_width.unwrap_or(s.width() * 0.23).clamp(NARROWEST, most);
         let right = s.right() - gap;
-        let docked = if css::spotify() {
+        let docked = if css::spotify() || css::text() {
             Rect { min: vec2(right - w * t, top), max: vec2(right, bottom) }
         } else {
             rect(s.right() - (w + gap) * t, top, w, bottom - top)

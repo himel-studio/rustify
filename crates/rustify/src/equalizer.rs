@@ -835,7 +835,7 @@ fn switch(ui: &mut Ui, key: &str, a: Rect, on: &mut bool, label: &str) -> bool {
         ui.ctx.cursor = rust_glass::context::Cursor::Pointer
     }
     *on ^= line.clicked();
-    let r = ui.in_rect(key, sub(a, 0., 4.5, 52., 27.5), |ui| ui.add(Toggle::new(on).scale(0.86).tint(accent_color())));
+    let r = ui.in_rect(key, sub(a, 0., 4.5, 52., 27.5), |ui| ui_kit::theme_toggle(ui, key, on, Some(accent_color())));
     ui.ctx.access_label(r.id, label);
     before != *on
 }

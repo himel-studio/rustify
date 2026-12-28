@@ -986,5 +986,13 @@
  "Check your connection and try again.": "Tarkista verkkoyhteytesi ja yritä uudelleen.",
  "No listening activity": "Ei kuuntelutietoja",
  "What the people you follow play on Spotify shows here.": "Tässä näkyy, mitä seuraamasi ihmiset kuuntelevat Spotifyssa.",
- "now": "nyt"
+ "now": "nyt",
+ "Nav": "Nav",
+ "Main": "Pääalue",
+ "Sidebar": "Sivupalkki",
+ "Modal": "Ikkuna",
+ "Terminal-style monospace layout with 1px titled frames.": "Päätetyylinen tasalevyinen asettelu 1px:n otsikoiduilla kehyksillä.",
+ "ASCII banner on Home": "ASCII-banneri Koti-näkymässä",
+ "Cover art in player": "Kansikuva soittimessa",
+ "Covers in headers and track lists": "Kansikuvat otsikoissa ja kappalelistoissa"
 }

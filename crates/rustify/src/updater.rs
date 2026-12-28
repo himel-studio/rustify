@@ -1105,30 +1105,29 @@ impl Updater {
             .transfer
             .as_ref()
             .is_some_and(|t| t.progress.paused.load(Ordering::Relaxed));
-        Panel::new(("update-modal", self.opened.to_bits()), panel_rect)
-            .presence(t)
-            .order(Order::Popup)
-            .padding(0.)
-            .corner(30.)
-            .show(ctx, |ui| {
+        let content = |ui: &mut Ui| {
                 ui.opacity = t;
                 let full = ui.available();
-                ui.painter().gradient(
-                    full,
-                    30.,
-                    Color::hex(0x2a335f).fade(0.76),
-                    Color::hex(0x0b0c1a).fade(0.86),
-                    vec2(0.16, 1.),
-                );
-                ui.painter().stroke(full, 30., 1., Color::white(0.17));
-                // Soft top highlight like the FearLink update glass.
-                ui.painter().gradient(
-                    rect(full.left() + 28., full.top() + 1., full.width() - 56., 70.),
-                    0.,
-                    Color::hex(0x7b9aff).fade(0.10),
-                    Color::TRANSPARENT,
-                    vec2(0., 1.),
-                );
+                if css::text() {
+                    ui.painter().fill(full, 0., text::bg());
+                    ui.painter().stroke(full, 0., 1., text::border_active());
+                } else {
+                    ui.painter().gradient(
+                        full,
+                        30.,
+                        Color::hex(0x2a335f).fade(0.76),
+                        Color::hex(0x0b0c1a).fade(0.86),
+                        vec2(0.16, 1.),
+                    );
+                    ui.painter().stroke(full, 30., 1., Color::white(0.17));
+                    ui.painter().gradient(
+                        rect(full.left() + 28., full.top() + 1., full.width() - 56., 70.),
+                        0.,
+                        Color::hex(0x7b9aff).fade(0.10),
+                        Color::TRANSPARENT,
+                        vec2(0., 1.),
+                    );
+                }
                 center(
                     ui,
                     sub(full, 16., 24., full.width() - 32., 40.),
@@ -1201,7 +1200,17 @@ impl Updater {
                 };
                 clicked_secondary =
                     update_secondary(ui, sub(full, 26., 188., full.width() - 52., 52.), secondary);
-            });
+            };
+        if css::text() {
+            ui_kit::modal_panel(ctx, "update-modal", panel_rect, 0., t, content);
+        } else {
+            Panel::new(("update-modal", self.opened.to_bits()), panel_rect)
+                .presence(t)
+                .order(Order::Popup)
+                .padding(0.)
+                .corner(30.)
+                .show(ctx, content);
+        }
         if clicked_primary && open {
             if let Some(t) = &self.transfer {
                 let now_paused = !t.progress.paused.load(Ordering::Relaxed);
@@ -1459,12 +1468,7 @@ impl News {
             screen.center() + vec2(0., 15. * (1. - t)),
             size,
         );
-        Panel::new("updated", area)
-            .corner(36.)
-            .padding(29.)
-            .presence(t)
-            .order(Order::Popup)
-            .show(ctx, |ui| {
+        let content = |ui: &mut Ui| {
                 let a = ui.available();
                 welcome_header(
                     ui,
@@ -1538,7 +1542,19 @@ impl News {
                     0.,
                     false,
                 );
+            };
+        if css::text() {
+            ui_kit::modal_panel(ctx, "updated", area, 0., t, |ui| {
+                ui.in_rect("updated-pad", ui.available().shrink(29.), content);
             });
+        } else {
+            Panel::new("updated", area)
+                .corner(36.)
+                .padding(29.)
+                .presence(t)
+                .order(Order::Popup)
+                .show(ctx, content);
+        }
         if t >= 0.95 || done {
             if let Some(dir) = self.pending.take() {
                 remember_version(&dir, CURRENT_VERSION);

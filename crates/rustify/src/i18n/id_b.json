@@ -991,5 +991,13 @@
  "Check your connection and try again.": "Periksa koneksimu lalu coba lagi.",
  "No listening activity": "Belum ada aktivitas mendengarkan",
  "What the people you follow play on Spotify shows here.": "Apa yang diputar orang yang kamu ikuti di Spotify akan muncul di sini.",
- "now": "baru saja"
+ "now": "baru saja",
+ "Nav": "Nav",
+ "Main": "Utama",
+ "Sidebar": "Sidebar",
+ "Modal": "Dialog",
+ "Terminal-style monospace layout with 1px titled frames.": "Tata letak monospace bergaya terminal dengan bingkai berjudul 1px.",
+ "ASCII banner on Home": "Banner ASCII di Beranda",
+ "Cover art in player": "Sampul di pemutar",
+ "Covers in headers and track lists": "Sampul di header dan daftar trek"
 }

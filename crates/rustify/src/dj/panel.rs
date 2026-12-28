@@ -179,7 +179,7 @@ impl Desk {
             self.dj.open as u8 as f32
         } else {
             // A card only has to fade in, and glass has a way to go.
-            let tuning = match (css::spotify(), self.dj.open) {
+            let tuning = match (css::spotify() || css::text(), self.dj.open) {
                 (true, true) => Tuning::new(0.3, 1.),
                 (true, false) => Tuning::new(0.22, 1.),
                 (false, true) => Tuning::new(0.52, 0.86),
@@ -187,7 +187,7 @@ impl Desk {
             };
             ctx.animate_bool(split, self.dj.open, tuning).clamp(0., 1.)
         };
-        let (screen, flat) = (ctx.screen, css::spotify());
+        let (screen, flat) = (ctx.screen, css::spotify() || css::text());
         let layer = ctx.layer(id, Order::Popover);
         let margin = 14.;
         let bar = self.v.floating[0];
@@ -242,7 +242,7 @@ impl Desk {
         let mut target = rect(whole(x), y, w, whole(h));
         let (a, radius) = if flat {
             target = target.translate(vec2(0., whole(if above { 10. } else { -10. } * (1. - t))));
-            (target, 12.)
+            (target, if css::text() { 0. } else { 12. })
         } else {
             liquid_panel(home, target, above, t)
         };
@@ -264,8 +264,13 @@ impl Desk {
         } else {
             ui.opacity = t;
             let mut p = ui.painter();
-            p.shadow(a.translate(vec2(0., 8.)), radius, 22., Color::black(0.55));
-            p.fill(a, radius, Color::hex(0x1f1f1f))
+            if css::text() {
+                p.fill(a, 0., text::bg());
+                p.stroke(a, 0., 1., text::border_active());
+            } else {
+                p.shadow(a.translate(vec2(0., 8.)), radius, 22., Color::black(0.55));
+                p.fill(a, radius, Color::hex(0x1f1f1f))
+            }
         }
         // Behind the panel nothing is hovered or scrolled. The button stays free in between.
         ui.interact(id.with("block"), a.intersect(target), Sense::Hover);
@@ -276,9 +281,11 @@ impl Desk {
         if !flat {
             ui.opacity = smoothstep(0.3, 0.86, t)
         }
-        let sky = sub(target, 0., 0., w, 190f32.min(h));
-        let (from, k) = if flat { (Color::hex(0x14508f), 0.62) } else { (Color::hex(0x1c74ff), 0.24) };
-        ui.painter().gradient(sky, 0., from.fade(k), from.fade(0.), vec2(0., 1.));
+        if !css::text() {
+            let sky = sub(target, 0., 0., w, 190f32.min(h));
+            let (from, k) = if flat { (Color::hex(0x14508f), 0.62) } else { (Color::hex(0x1c74ff), 0.24) };
+            ui.painter().gradient(sky, 0., from.fade(k), from.fade(0.), vec2(0., 1.));
+        }
         ui.enabled = self.dj.open;
 
         let (time, level) = self.dj_motion(ui.ctx, id, true);
@@ -330,7 +337,7 @@ impl Desk {
         }
         let label = tr("Auto-skip voice");
         let scale = 0.82;
-        let (wide, tall) = if css::spotify() { (42. * scale, 24. * scale + 4.) } else { (60. * scale, 27. * scale + 4.) };
+        let (wide, tall) = if css::text() { (36., 24.) } else if css::spotify() { (42. * scale, 24. * scale + 4.) } else { (60. * scale, 27. * scale + 4.) };
         let switch = sub(a, a.width() - 46. - wide, (a.height() - tall) * 0.5, wide, tall);
         let room = switch.left() - 10. - (a.left() + 40. + name + 14.);
         let words = ui.ctx.measure(label, 13.5, Weight::Medium).x.ceil().min(room) + 1.;
@@ -341,8 +348,14 @@ impl Desk {
         if r.clicked() {
             self.extra.skip_dj_speech = !self.extra.skip_dj_speech
         }
-        let tint = if css::spotify() { accent_color() } else { Color::GREEN };
-        let toggle = ui.in_rect("auto", switch, |ui| ui.add(Toggle::new(&mut self.extra.skip_dj_speech).tint(tint).scale(scale)));
+        let tint = if css::spotify() || css::text() { accent_color() } else { Color::GREEN };
+        let toggle = ui.in_rect("auto", switch, |ui| {
+            if css::text() {
+                ui_kit::theme_toggle(ui, "auto", &mut self.extra.skip_dj_speech, Some(tint))
+            } else {
+                ui.add(Toggle::new(&mut self.extra.skip_dj_speech).tint(tint).scale(scale))
+            }
+        });
         ui.ctx.access_label(toggle.id, label);
         if r.clicked() || toggle.changed() {
             if self.extra.skip_dj_speech && speaking {

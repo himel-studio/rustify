@@ -21,7 +21,7 @@ pub fn always_white(ctx: &Context) -> Color {
 }
 /// Of what is liked, and of what cannot be undone.
 pub fn pink() -> Color {
-    if css::apple() { accent_color() } else { PINK }
+    if css::apple() || css::text() { accent_color() } else { PINK }
 }
 pub const SPOTIFY_GREEN: Color = Color::hex(0x1ed760);
 /// Buttons that delete or end something.
@@ -79,6 +79,7 @@ impl Look {
             Skin::Glass => Self::default(),
             Skin::Spotify => Self { radius: 8., gap: 8., side: 320., row: 50., space: 20., ..Self::default() },
             Skin::Apple => Self { radius: 18., gap: 10., side: 276., row: 52., card: 184., space: 21., blur: 32., ..Self::default() },
+            Skin::Text => Self { blur: 0., tint: 0., radius: 0., gap: 12., side: 248., row: 44., card: 160., space: 14., ..Self::default() },
         }
     }
     /// With the sizes that the listener changed.
@@ -95,11 +96,19 @@ impl Look {
         }
     }
     pub fn apply(&self, ctx: &mut Context) {
-        ctx.theme.quiet_scroll_bars = css::apple();
+        ctx.theme.quiet_scroll_bars = css::apple() || css::text();
         ctx.theme.thick.blur = self.blur;
         ctx.theme.regular.blur = self.blur * 0.75;
         ctx.theme.glass_tint = self.tint;
-        ctx.theme.flat = (css::spotify() && !css::see_through()).then_some(Color::hex(0x282828));
+        if css::text() {
+            ctx.theme.flat = Some(css::active().panel.unwrap_or(css::PANEL));
+            ctx.theme.body_size = 14.;
+            ctx.theme.control_height = 32.;
+        } else {
+            ctx.theme.flat = (css::spotify() && !css::see_through()).then_some(Color::hex(0x282828));
+            ctx.theme.body_size = 15.;
+            ctx.theme.control_height = 36.;
+        }
     }
 }
 /// Adds the typefaces that come with the app. [`fonts`] takes them by name.
@@ -120,7 +129,22 @@ pub fn load_fonts(ctx: &mut Context) {
 /// The typefaces of a version. Music has the font of the system, which only macOS brings along.
 pub fn fonts(ctx: &mut Context, skin: Skin) {
     const SYSTEM: &str = ".SF NS";
-    if skin == Skin::Apple && ctx.text.has_family(SYSTEM) {
+    const MONO: [&str; 10] = [
+        "JetBrains Mono",
+        "Fira Code",
+        "Cascadia Mono",
+        "IBM Plex Mono",
+        "Source Code Pro",
+        "Consolas",
+        "SF Mono",
+        "Menlo",
+        "Ubuntu Mono",
+        "DejaVu Sans Mono",
+    ];
+    if skin == Skin::Text {
+        let mono = MONO.iter().copied().find(|name| ctx.text.has_family(name)).map(str::to_owned).unwrap_or_else(|| ctx.text.mono.clone());
+        ctx.text.set_family(&mono, false)
+    } else if skin == Skin::Apple && ctx.text.has_family(SYSTEM) {
         ctx.text.set_family(SYSTEM, true)
     } else {
         ctx.text.set_families("Spotify Mix UI", "Spotify Mix UI Title", "Spotify Mix UI Cyrillic", "Spotify Mix UI Title Cyrillic")
@@ -271,7 +295,7 @@ pub fn fitted(ui: &mut Ui, s: &str, style: &TextStyle, w: f32) -> Option<std::rc
     if ui.layout_text(s, style).size.x <= w + 0.05 {
         return None;
     }
-    let id = Id::new(("fit", s, style.size.to_bits(), style.weight, w.to_bits()));
+    let id = Id::new(("fit", ui.ctx.text.sans.as_str(), s, style.size.to_bits(), style.weight, w.to_bits()));
     Some(ui
         .ctx
         .try_get::<std::rc::Rc<String>>(id)
@@ -437,6 +461,12 @@ pub fn suggested_badge(ui: &mut Ui, cover: Rect) {
 /// Draws the explicit-content badge at the start of `a` and returns the
 /// horizontal offset for the following text.
 pub fn explicit_badge(ui: &mut Ui, a: Rect) -> f32 {
+    if css::text() {
+        let badge = rect(a.left(), a.center().y - 6., 13., 12.);
+        ui.painter().fill(badge, 0., muted_color().fade(0.28));
+        center(ui, badge, "E", 9., Weight::Bold, text_color());
+        return 17.;
+    }
     if css::apple() {
         let badge = rect(a.left(), a.center().y - 5., 11., 11.);
         ui.painter().fill(badge, 2.5, Color::white(0.5));
@@ -715,6 +745,13 @@ pub fn press(ui: &mut Ui, r: &Response) -> f32 {
 pub fn surface(ui: &mut Ui, a: Rect, r: f32, t: f32) {
     let theme = css::active();
     let op = theme.surface_opacity.unwrap_or(1.0);
+    if css::text() {
+        let bg = theme.surface_bg.or(theme.panel).unwrap_or(css::PANEL).fade(op);
+        let border = theme.surface_border.unwrap_or_else(|| muted_color().fade(0.42)).fade(op);
+        let mut p = ui.painter();
+        p.fill(a, 0., bg);
+        return p.stroke(a, 0., 1., border);
+    }
     let top = theme
         .surface_bg
         .unwrap_or_else(|| Color::white(0.105 + t * 0.082))
@@ -735,7 +772,8 @@ pub fn surface(ui: &mut Ui, a: Rect, r: f32, t: f32) {
 /// A card on a panel. It is a piece of glass of its own that bends the panel under it, `on` with the
 /// accent color in it, or a plain surface where the theme wants one.
 pub fn card(ui: &mut Ui, key: impl Hash, a: Rect, r: f32, on: f32) {
-    if css::spotify() || css::active().surface_bg.is_some() {
+    if css::spotify() || css::text() || css::active().surface_bg.is_some() {
+        let r = if css::text() { 0. } else { r };
         surface(ui, a, r, 0.18 * on);
         let mut p = ui.painter();
         p.fill(a, r, accent_color().fade(0.10 * on));
@@ -865,7 +903,7 @@ pub fn download_button(ui: &mut Ui, key: impl Hash, a: Rect, state: DownloadButt
 }
 pub fn icon(ui: &mut Ui, key: impl Hash, a: Rect, i: Icon, label: &str, on: bool) -> bool {
     let (r, h) = hit(ui, key, a, label);
-    let gel = PressEffect::update(ui.ctx, &r, ui.enabled as u8 as f32);
+    let gel = PressEffect::update(ui.ctx, &r, if css::text() { 0. } else { ui.enabled as u8 as f32 });
     let t = ui.ctx.animate_bool(r.id.with("on"), on, Tuning::SMOOTH);
     let b = gel.rect;
     let acc = accent_color();
@@ -878,7 +916,15 @@ pub fn icon(ui: &mut Ui, key: impl Hash, a: Rect, i: Icon, label: &str, on: bool
     let c = if i == Icon::Heart { pink() } else { acc };
     let mode = matches!(i, Icon::Shuffle | Icon::SmartShuffle | Icon::Repeat | Icon::RepeatOne | Icon::Crossfade);
     let mut p = ui.painter();
-    if css::spotify() {
+    if css::text() {
+        if let Some(hbg) = theme.icon_hover_bg {
+            p.fill(b, 0., hbg.fade(h.min(1.0)));
+        }
+        if mode && t > 0.01 {
+            let mark = rect(a.center().x - 5., a.bottom() - 2., 10., 2.);
+            p.fill(mark, 0., acc.fade(t));
+        }
+    } else if css::spotify() {
         if mode {
             let dot = Rect::from_center_size(vec2(a.center().x, a.bottom() - 2.), vec2(4., 4.));
             p.fill(dot, Corner::Capsule, acc.fade(t))
@@ -929,9 +975,10 @@ pub fn play(ui: &mut Ui, key: impl Hash, a: Rect, on: bool, loading: bool) -> bo
 /// The play button. `plain` is the one of the player, which Spotify keeps white.
 pub fn play_in(ui: &mut Ui, key: impl Hash, a: Rect, on: bool, loading: bool, plain: bool) -> bool {
     let (r, h) = hit(ui, key, a, if on { tr("Pause") } else { tr("Play") });
-    let gel = PressEffect::update(ui.ctx, &r, ui.enabled as u8 as f32);
+    let flat_text = css::text();
+    let gel = PressEffect::update(ui.ctx, &r, if flat_text { 0. } else { ui.enabled as u8 as f32 });
     let t = ui.ctx.animate_bool(r.id.with("play"), on, Tuning::PRESS);
-    let b = gel.rect.expand(1.2 * h);
+    let b = if flat_text { gel.rect } else { gel.rect.expand(1.2 * h) };
     let theme = css::active();
     let op = theme.button_opacity.unwrap_or(1.0);
     let top = theme
@@ -951,14 +998,16 @@ pub fn play_in(ui: &mut Ui, key: impl Hash, a: Rect, on: bool, loading: bool, pl
         .or(theme.button_active_color)
         .unwrap_or_else(ink_color)
         .fade(op);
-    let (top, bottom, fg) = if plain && css::spotify() { (text_color(), text_color(), ink_color()) } else { (top, bottom, fg) };
+    let (top, bottom, fg) = if plain && (css::spotify() || flat_text) { (text_color(), text_color(), ink_color()) } else { (top, bottom, fg) };
     let clear = css::see_through();
-    let corner = if clear { Corner::Radius(b.height() * 0.24) } else { Corner::Capsule };
+    let corner = if flat_text { Corner::Radius(0.) } else if clear { Corner::Radius(b.height() * 0.24) } else { Corner::Capsule };
     // Over a picture the player has only the sign.
     let bare = clear && plain;
     let fg = if bare { text_color() } else { fg };
     let mut p = ui.painter();
-    if !bare {
+    if flat_text {
+        p.fill(b, corner, top.lerp(WHITE, 0.08 * h));
+    } else if !bare {
         p.shadow(b, corner, 12., Color::black(0.28 * op));
         p.gradient(b, corner, top, bottom, vec2(0.25, 1.));
         picture::rim(&mut p, b, corner)
@@ -1003,7 +1052,8 @@ pub fn button_corner(h: f32) -> Corner {
 /// under the finger, stretches after it and lights up where it is touched. `on` is how much of its
 /// color it has. Returns where it is now and the color of its words.
 pub fn bezel(ui: &mut Ui, r: &Response, tone: Tone, on: f32) -> (PressEffect, Color) {
-    let gel = PressEffect::update(ui.ctx, r, ui.enabled as u8 as f32);
+    let flat_text = css::text();
+    let gel = PressEffect::update(ui.ctx, r, if flat_text { 0. } else { ui.enabled as u8 as f32 });
     let (theme, on) = (css::active(), on.clamp(0., 1.));
     let op = theme.button_opacity.unwrap_or(1.);
     let (top, bottom, words) = match tone {
@@ -1013,8 +1063,8 @@ pub fn bezel(ui: &mut Ui, r: &Response, tone: Tone, on: f32) -> (PressEffect, Co
             (top, theme.button_active_bg_bottom.unwrap_or(top), theme.button_active_color.unwrap_or(WHITE))
         }
     };
-    let corner = button_corner(gel.rect.height());
-    if theme.button_bg.is_none() && !ui.surface.is_glass() {
+    let corner = if flat_text { Corner::Radius(0.) } else { button_corner(gel.rect.height()) };
+    if !flat_text && theme.button_bg.is_none() && !ui.surface.is_glass() {
         let mut m = ui.ctx.theme.regular;
         if on > 0. {
             m = m.lerp(&tinted(m, top, op), on)
@@ -1026,9 +1076,13 @@ pub fn bezel(ui: &mut Ui, r: &Response, tone: Tone, on: f32) -> (PressEffect, Co
         return (gel, back.surface().text_color().lerp(words, on).fade(op));
     }
     let (rest, below) = plain(&gel);
-    let color = |c: Color| c.lerp(WHITE, 0.14 * lit(&gel));
+    let color = |c: Color| c.lerp(WHITE, if flat_text { 0.08 } else { 0.14 } * lit(&gel));
     let mut p = ui.painter();
-    p.gradient(gel.rect, corner, rest.lerp(color(top), on).fade(op), below.lerp(color(bottom), on).fade(op), vec2(0., 1.));
+    if flat_text {
+        p.fill(gel.rect, corner, rest.lerp(color(top), on).fade(op));
+    } else {
+        p.gradient(gel.rect, corner, rest.lerp(color(top), on).fade(op), below.lerp(color(bottom), on).fade(op), vec2(0., 1.));
+    }
     if let Some(line) = theme.button_border.filter(|c| c.a > 0.) {
         p.stroke(gel.rect, corner, 1., line.fade(op * (1. - on)))
     }
@@ -1052,6 +1106,9 @@ fn plain(gel: &PressEffect) -> (Color, Color) {
 }
 /// The light under the finger on a button that is not glass.
 pub fn touch_light(p: &mut Painter<'_>, gel: &PressEffect, corner: Corner, strength: f32) {
+    if css::text() {
+        return;
+    }
     if let Some((at, k)) = gel.glow {
         let h = gel.rect.height();
         let inside = p.add_mask(gel.rect, corner, false, Default::default());
@@ -1114,8 +1171,8 @@ pub fn follow_button(ui: &mut Ui, key: impl Hash, at: Vec2, ends: bool, on: bool
     let w = no + (yes - no) * t;
     let a = rect(if ends { at.x - w } else { at.x }, at.y - FOLLOW.0 * 0.5, w, FOLLOW.0);
     let (r, h) = hit(ui, key, a, if on { tr("Following|done") } else { tr("Follow") });
-    let (gel, color) = if css::spotify() {
-        let gel = PressEffect::update(ui.ctx, &r, 1.);
+    let (gel, color) = if css::spotify() || css::text() {
+        let gel = PressEffect::update(ui.ctx, &r, if css::text() { 0. } else { 1. });
         ui.painter().stroke(gel.rect, button_corner(gel.rect.height()), 1., muted_color().fade(0.66).lerp(text_color(), h));
         (gel, text_color())
     } else {
@@ -1133,11 +1190,11 @@ pub fn follow_button(ui: &mut Ui, key: impl Hash, at: Vec2, ends: bool, on: bool
 }
 /// A button that is only an outline.
 pub fn outline(ui: &mut Ui, key: impl Hash, a: Rect, s: &str) -> bool {
-    if !css::spotify() {
+    if !css::spotify() && !css::text() {
         return pill(ui, key, a, s, None, false);
     }
     let (r, h) = hit(ui, key, a, s);
-    let gel = PressEffect::update(ui.ctx, &r, 1.);
+    let gel = PressEffect::update(ui.ctx, &r, if css::text() { 0. } else { 1. });
     ui.painter().stroke(gel.rect, button_corner(gel.rect.height()), 1., muted_color().lerp(text_color(), h));
     button_words(ui, a, &gel, s, None, 14., Weight::Bold, text_color());
     r.clicked()
@@ -1211,21 +1268,22 @@ pub fn skeleton(ui: &mut Ui, head: f32, line: f32) {
     let k = if ui.ctx.theme.reduce_motion { 1. } else { 0.78 + 0.22 * ((ui.ctx.time * 3.4) as f32).sin() };
     ui.ctx.request_repaint_after(Duration::from_millis(66));
     let c = Color::white(0.085 * k);
+    let cr = |r: f32| if css::text() { 0. } else { r };
     if head > 0. {
         let a = row(ui, head);
         let mut p = ui.painter();
-        p.fill(sub(a, 0., 0., head, head), head * 0.14, c);
-        p.fill(sub(a, head + 24., head * 0.2, a.width() * 0.36, 28.), 9., c);
-        p.fill(sub(a, head + 24., head * 0.2 + 42., a.width() * 0.22, 14.), 6., c);
+        p.fill(sub(a, 0., 0., head, head), cr(head * 0.14), c);
+        p.fill(sub(a, head + 24., head * 0.2, a.width() * 0.36, 28.), cr(9.), c);
+        p.fill(sub(a, head + 24., head * 0.2 + 42., a.width() * 0.22, 14.), cr(6.), c);
         ui.space(14.);
     }
     for i in 0..9 {
         let a = row(ui, line - ui.spacing);
         let z = a.height() - 8.;
         let mut p = ui.painter();
-        p.fill(sub(a, 40., 4., z, z), z * 0.18, c);
-        p.fill(sub(a, 54. + z, a.height() * 0.5 - 13., a.width() * (0.2 + 0.05 * (i % 4) as f32), 11.), 5., c);
-        p.fill(sub(a, 54. + z, a.height() * 0.5 + 4., a.width() * 0.13, 9.), 4., c);
+        p.fill(sub(a, 40., 4., z, z), cr(z * 0.18), c);
+        p.fill(sub(a, 54. + z, a.height() * 0.5 - 13., a.width() * (0.2 + 0.05 * (i % 4) as f32), 11.), cr(5.), c);
+        p.fill(sub(a, 54. + z, a.height() * 0.5 + 4., a.width() * 0.13, 9.), cr(4.), c);
     }
 }
 
@@ -1357,6 +1415,11 @@ pub fn lower(ui: &mut Ui) {
 }
 
 pub fn page_title(ui: &mut Ui, s: &str) {
+    if css::text() {
+        let a = row(ui, 32.);
+        mark_heading(ui, a, s);
+        return text(ui, a, s, 20., Weight::Bold, WHITE);
+    }
     if css::apple() {
         ui.space(15.);
         let a = row(ui, 40.);
@@ -1371,6 +1434,9 @@ pub fn page_title(ui: &mut Ui, s: &str) {
 
 /// Text size of a section title.
 pub fn section_size() -> f32 {
+    if css::text() {
+        return 15.;
+    }
     if css::apple() {
         return 16.;
     }
@@ -1388,6 +1454,16 @@ pub fn chip(ui: &mut Ui, key: impl Hash, a: Rect, s: &str, size: f32, on: bool) 
 }
 /// [`chip`] on a color of its own.
 pub fn chip_on(ui: &mut Ui, key: impl Hash, a: Rect, s: &str, size: f32, on: bool, ground: Option<Color>) -> bool {
+    if css::text() {
+        let (r, h) = hit(ui, key, a, s);
+        let t = turned(ui, r.id.with("sel"), on);
+        let focused = ui.ctx.shows_focus(r.id);
+        let fill_c = text::bg().lerp(text::highlight(), h.max(focused as u8 as f32)).lerp(text_color(), t);
+        let fg_c = muted_color().lerp(text_color(), h.max(focused as u8 as f32)).lerp(ink_color(), t);
+        ui.painter().fill(a, Corner::Radius(0.), fill_c);
+        center_snug(ui, a.shrink2(vec2(6., 0.)), s, size, Weight::Semibold, fg_c);
+        return r.clicked();
+    }
     let (r, h) = hit(ui, key, a, s);
     let gel = PressEffect::update(ui.ctx, &r, ui.enabled as u8 as f32);
     let t = turned(ui, r.id.with("sel"), on);
@@ -1461,6 +1537,25 @@ fn covered(mark: Rect, a: Rect) -> f32 {
 /// A line of choices, one or none of them taken. The mark runs from one to the next. Returns the
 /// one that is pressed.
 pub fn choose(ui: &mut Ui, look: Choices, items: &[(Rect, &str)], size: f32, on: Option<usize>) -> Option<usize> {
+    if css::text() && look == Choices::Chips {
+        let mut picked = None;
+        for (n, (a, s)) in items.iter().enumerate() {
+            let (r, h) = hit(ui, s, *a, s);
+            if let Some(node) = ui.ctx.access_edit(r.id) {
+                node.selected(on == Some(n));
+            }
+            if r.clicked() {
+                picked = Some(n);
+            }
+            let t = turned(ui, r.id.with("sel"), on == Some(n));
+            let focused = ui.ctx.shows_focus(r.id);
+            let fill_c = text::bg().lerp(text::highlight(), h.max(focused as u8 as f32)).lerp(text_color(), t);
+            let fg_c = muted_color().lerp(text_color(), h.max(focused as u8 as f32)).lerp(ink_color(), t);
+            ui.painter().fill(*a, Corner::Radius(0.), fill_c);
+            center_snug(ui, a.shrink2(vec2(6., 0.)), s, size, Weight::Semibold, fg_c);
+        }
+        return picked;
+    }
     let (theme, chips) = (css::active(), look == Choices::Chips);
     let glass = !chips && theme.button_bg.is_none() && !ui.surface.is_glass();
     let op = theme.button_opacity.filter(|_| !chips).unwrap_or(1.);
@@ -1594,9 +1689,62 @@ pub fn cover_radius(width: f32) -> f32 {
     (width * 0.08).clamp(8., 16.)
 }
 /// Colors of a cover that is not there yet.
+pub fn modal_panel(ctx: &mut Context, id: &str, a: Rect, corner: f32, presence: f32, body: impl FnOnce(&mut Ui)) {
+    if css::text() {
+        text::modal_frame(ctx, id, a, presence, body)
+    } else {
+        Panel::new(id, a).corner(corner).presence(presence).show(ctx, body)
+    }
+}
+
+pub fn theme_toggle(ui: &mut Ui, id: impl std::hash::Hash, on: &mut bool, tint: Option<Color>) -> Response {
+    let on_c = tint.unwrap_or_else(accent_color);
+    if !css::text() {
+        return ui.add(Toggle::new(on).scale(0.86).tint(on_c));
+    }
+    let size = vec2(36., 20.);
+    let area = ui.allocate(vec2(size.x, size.y + 4.));
+    let track = Rect::from_min_size(vec2(area.max.x - size.x, area.center().y - size.y * 0.5), size).snap(ui.ctx.pixels_per_point);
+    let tid = ui.make_id(id);
+    let mut r = ui.interact(tid, area, Sense::Click);
+    ui.focusable(tid);
+    if r.hovered {
+        ui.ctx.cursor = rust_glass::context::Cursor::Pointer;
+    }
+    let before = *on;
+    if r.clicked
+        || (r.focused && (ui.ctx.input.take_key(Key::Space) || ui.ctx.input.take_key(Key::Enter)))
+        || ui.ctx.access_requested(tid, &rust_glass::accessibility::Action::Click)
+    {
+        *on = !*on;
+    }
+    r.changed = before != *on;
+    if let Some(n) = ui.access(tid, rust_glass::accessibility::Role::Switch, area) {
+        n.toggled(*on);
+    }
+    let h = ui.ctx.animate_bool(tid.with("hover"), r.hovered, Tuning::SNAP).clamp(0., 1.);
+    let t = turned(ui, tid.with("on"), *on);
+    let theme = css::active();
+    let off_bg = theme.panel.unwrap_or(css::PANEL);
+    let off_border = text::border_inactive();
+    let thumb_side = 12.;
+    let travel = size.x - thumb_side - 8.;
+    let thumb = rect(track.left() + 4. + travel * t, track.center().y - thumb_side * 0.5, thumb_side, thumb_side);
+    let knob_on = if on_c.luma() > 0.5 { ink_color() } else { text_color() };
+    let knob_off = muted_color().lerp(text_color(), h);
+    let mut p = ui.painter();
+    p.fill(track, 0., off_bg.lerp(on_c, t));
+    p.stroke(track, 0., 1., off_border.lerp(on_c, t));
+    p.fill(thumb, 0., knob_off.lerp(knob_on, t));
+    drop(p);
+    ui.focus_ring(tid, track, Corner::Radius(0.));
+    r
+}
+
 fn placeholder(fallback: Icon) -> (u32, u32) {
     match fallback {
         Icon::Heart => (0x6439ed, 0xe7beff),
+        _ if css::text() => (0x1a1a1a, 0x1a1a1a),
         _ if css::spotify() => (0x333333, 0x282828),
         _ if css::apple() => (0x3a3a3c, 0x2c2c2e),
         _ => (0x50496d, 0x211e32),
@@ -1942,7 +2090,7 @@ impl Art {
             }
         };
         // Nothing there is blurred, and one pixel stands in for the backdrop.
-        let backdrop = if css::spotify() { vec![0; 4] } else { backdrop };
+        let backdrop = if css::spotify() || css::text() { vec![0; 4] } else { backdrop };
         let size = bytes.len() + backdrop.len();
         self.failed.remove(&u);
         if let Some(e) = self.images.get_mut(&u) {
@@ -2297,7 +2445,9 @@ impl Desk {
         if !ui.clip.intersects(&a) || a.width() < 0.5 || a.height() < 0.5 {
             return;
         }
-        let corner = if round {
+        let corner = if css::text() {
+            Corner::Radius(0.)
+        } else if round {
             Corner::Capsule
         } else {
             Corner::Radius(cover_radius(a.width()))
@@ -2328,7 +2478,7 @@ impl Desk {
         let lit = always_white(ui.ctx);
         let light = ui.ctx.negative();
         let mut p = ui.painter();
-        if big && shade < 0.05 {
+        if big && shade < 0.05 && !css::text() {
             p.shadow(a, corner, 19., Color::black(if light { 0.16 } else { 0.38 }))
         }
         let uv = |aspect: f32| if full_uv { rect(0., 0., 1., 1.) } else { fill_uv(aspect, a) };
@@ -2351,7 +2501,11 @@ impl Desk {
         if shade > 0.001 {
             p.fill(a, corner, Color::black(shade));
         }
-        if !css::spotify() {
+        if css::text() {
+            if loaded.is_none() {
+                p.stroke(a, corner, 1., text::border_inactive().fade(0.45))
+            }
+        } else if !css::spotify() {
             p.stroke(a, corner, 1., Color::white(0.12))
         }
     }
@@ -2389,14 +2543,20 @@ impl Desk {
         }
         let square = cover_radius(a.width());
         // A square one has the corners that covers have at rest.
-        let corner = if round < 0.001 { Corner::Radius(square) } else { Corner::Circular(square + (a.width() * 0.5 - square) * round) };
+        let corner = if css::text() {
+            Corner::Radius(0.)
+        } else if round < 0.001 {
+            Corner::Radius(square)
+        } else {
+            Corner::Circular(square + (a.width() * 0.5 - square) * round)
+        };
         let loaded = self.art.picture(ui.ctx, &self.jobs, art, side, self.extra.artwork);
         let now = ui.ctx.time;
         if loaded.is_some_and(|l| l.3.is_some()) {
             ui.ctx.request_repaint()
         }
         let mut p = ui.painter();
-        if a.width() > 90. {
+        if a.width() > 90. && !css::text() {
             p.shadow(a, corner, 19., Color::black(0.38));
         }
         if let Some((id, born, aspect, under)) = loaded {
@@ -2417,7 +2577,11 @@ impl Desk {
                 WHITE,
             );
         }
-        if !css::spotify() {
+        if css::text() {
+            if loaded.is_none() {
+                p.stroke(a, corner, 1., text::border_inactive().fade(0.45));
+            }
+        } else if !css::spotify() {
             p.stroke(a, corner, 1., Color::white(0.12));
         }
         loaded.map(|l| l.0)

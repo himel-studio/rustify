@@ -1,0 +1,17 @@
+/**
+ * @name Text
+ * @author himel-studio
+ * @description Terminal-style monospace interface with 1px titled frames, flat square surfaces, dashed volume, and dual-contrast progress bar.
+ * @version 1.0.0
+ * @base text
+ */
+:root {
+  --radius: 0px;
+  --button-radius: 0px;
+  --cover-radius: 0px;
+  --gap: 12px;
+  --library-width: 248px;
+  --row-height: 44px;
+  --cover-size: 160px;
+  --cover-space: 14px;
+}

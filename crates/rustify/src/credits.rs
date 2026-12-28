@@ -102,12 +102,7 @@ impl Desk {
             });
             return self.credits_done(ctx, m, open_uri, retry, close);
         }
-        Panel::new(("credits-modal", m.opened.to_bits()), panel_rect)
-            .presence(t)
-            .order(Order::Popup)
-            .padding(24.)
-            .corner(30.)
-            .show(ctx, |ui| {
+        let content = |ui: &mut Ui| {
                 ui.opacity = t;
                 let full = ui.available();
                 let head = row(ui, 38.);
@@ -258,7 +253,19 @@ impl Desk {
                             );
                         }
                     });
+            };
+        if css::text() {
+            ui_kit::modal_panel(ctx, "credits-modal", panel_rect, 0., t, |ui| {
+                ui.in_rect("credits-pad", ui.available().shrink(24.), content);
             });
+        } else {
+            Panel::new(("credits-modal", m.opened.to_bits()), panel_rect)
+                .presence(t)
+                .order(Order::Popup)
+                .padding(24.)
+                .corner(30.)
+                .show(ctx, content);
+        }
         self.credits_done(ctx, m, open_uri, retry, close)
     }
     /// What the window about the credits was asked for in this frame.

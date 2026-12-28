@@ -278,14 +278,22 @@ impl Desk {
         }
         self.look.apply(ctx);
         css::apply_to_context(ctx, ACCENT);
-        self.extra.glass().apply(ctx)
+        if !css::text() {
+            self.extra.glass().apply(ctx)
+        }
     }
     pub fn shell(&mut self, ctx: &mut Context, g: ImageId) {
         #[cfg(feature = "lab")]
         self.lab_keys(ctx);
         let show_news = self.begin(ctx);
         self.apply_look(ctx);
-        if css::spotify() {
+        if css::text() {
+            let all = ctx.screen;
+            let ground = text::bg();
+            ctx.clear_color = ground.alpha(1.);
+            ctx.background().fill(all, 0., ground);
+            self.text_layout(ctx)
+        } else if css::spotify() {
             let all = ctx.screen;
             ctx.background().fill(all, 0., css::active().bg_top.unwrap_or(Color::BLACK));
             self.theme_picture(ctx);
@@ -778,7 +786,7 @@ impl Desk {
                 // Below the sheet shelves go on.
                 let b = body.expand2(vec2(apple::PAD, 0.));
                 Rect { max: vec2(b.right().max(ui.ctx.screen.right()), b.bottom()), ..b }
-            } else if !css::spotify() {
+            } else if !css::spotify() && !css::text() {
                 body.expand(42.)
             } else if matches!(&self.route, Route::Search(q) if !q.is_empty()) {
                 // Only the results of a search leave a margin on the page.
@@ -1199,6 +1207,9 @@ impl Desk {
     pub fn recent_searches(&mut self, ctx: &mut Context) {
         if css::apple() {
             return self.search_list_apple(ctx);
+        }
+        if css::text() {
+            return self.recent_searches_text(ctx);
         }
         const LINE: f32 = 52.;
         let t = ctx.animate_bool(Id::new("recent-searches"), self.v.search_history_open, motion::tune(Move::Menus, Tuning::SNAP));

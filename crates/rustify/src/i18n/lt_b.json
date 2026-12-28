@@ -986,5 +986,13 @@
  "Check your connection and try again.": "Patikrinkite ryšį ir bandykite dar kartą.",
  "No listening activity": "Klausymosi veiklos nėra",
  "What the people you follow play on Spotify shows here.": "Čia rodoma, ką Spotify klausosi žmonės, kuriuos sekate.",
- "now": "dabar"
+ "now": "dabar",
+ "Nav": "Nav",
+ "Main": "Turinys",
+ "Sidebar": "Skydelis",
+ "Modal": "Langas",
+ "Terminal-style monospace layout with 1px titled frames.": "Terminalo stiliaus lygiapločio šrifto išdėstymas su 1px rėmeliais su pavadinimais.",
+ "ASCII banner on Home": "ASCII baneris Pagrindiniame",
+ "Cover art in player": "Viršelis grotuve",
+ "Covers in headers and track lists": "Viršeliai antraštėse ir kūrinių sąrašuose"
 }

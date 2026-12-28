@@ -114,17 +114,13 @@ impl Desk {
         let layer = ctx.layer(Id::new("mix-scrim"), Order::Modal);
         ctx.interact(Id::new("mix-block"), screen, screen, layer, Sense::Click);
         ctx.painter(layer, screen)
-            .fill(screen, 0., Color::black(if css::spotify() { 0.7 } else { 0.52 }));
+            .fill(screen, 0., Color::black(if css::spotify() || css::text() { 0.7 } else { 0.52 }));
         ctx.clear_focus_list();
         let area =
             Rect::from_center_size(screen.center(), vec2(screen.width().min(470.) - 24., 224.));
         let mut cancel_clicked = ctx.pressed_outside(area) || ctx.input.take_key(Key::Escape);
         let mut accepted = false;
-        Panel::new("mix-confirm", area)
-            .corner(if css::spotify() { 10. } else { 24. })
-            .padding(24.)
-            .order(Order::Popup)
-            .show(ctx, |ui| {
+        let content = |ui: &mut Ui| {
                 if css::spotify() {
                     ui.painter().fill(area, 10., Color::hex(0x282828));
                 }
@@ -151,7 +147,18 @@ impl Desk {
                 );
                 cancel_clicked |= r.clicked();
                 accepted = green_button(ui, "mix-accept", primary, tr(accept), true);
+            };
+        if css::text() {
+            ui_kit::modal_panel(ctx, "mix-confirm", area, 0., 1., |ui| {
+                ui.in_rect("mix-confirm-pad", ui.available().shrink(24.), content);
             });
+        } else {
+            Panel::new("mix-confirm", area)
+                .corner(if css::spotify() { 10. } else { 24. })
+                .padding(24.)
+                .order(Order::Popup)
+                .show(ctx, content);
+        }
         if accepted || cancel_clicked {
             if let Some(action) = self.mixer.confirm.take().filter(|_| accepted) {
                 self.apply_mix_action(action, ctx);
