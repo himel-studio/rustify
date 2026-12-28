@@ -218,6 +218,8 @@ fn list(uri: &str, title: &str, owner: &str, description: &str, cover: Option<&s
         owner: owner.into(),
         owner_id: owner.to_lowercase(),
         description: description.into(),
+        members: Vec::new(),
+        added_by: Vec::new(),
         art: cover.map(art).unwrap_or_default(),
         color: tracks.first().and_then(|t| t.color),
         uids: (0..tracks.len()).map(|i| format!("uid{i}")).collect(),
